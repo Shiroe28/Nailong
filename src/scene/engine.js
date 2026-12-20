@@ -11,12 +11,13 @@ import { mix, css } from './palette';
 
 const PLATE_CX = 640;
 const WATERLINE = 760;      // plate y that sits on the water
-const TOP = 70;             // top of his head
-const HIT = { x: 640, y: 350, rx: 290, ry: 290 };
-const BELLY = { x: 630, y: 548, rx: 110, ry: 70 };
-// his picture (public/nailong.png, 317x383) in plate space: head 160 px wide -> 290 plate px
-const PIC = { s: 1.8, x: 640 - 146 * 1.8, y: TOP };
-const CHEEKS = [[88, 126], [188, 116]];      // in the picture's pixels
+const TOP = 100;            // top of his head
+const HIT = { x: 640, y: 360, rx: 235, ry: 265 };
+const BELLY = { x: 640, y: 565, rx: 105, ry: 60 };
+// his picture (public/nailong.webp, 813x1180, sitting) in plate space: the head is 600 px wide
+// -> 336 plate px, centred; his legs sit below the gunwale like he's sitting in the boat
+const PIC = { s: 0.56, x: 640 - 412 * 0.56, y: TOP };
+const CHEEKS = [[265, 385], [566, 383]];     // in the picture's pixels
 const MILK = { x: 978, y: 586 };
 const LANTERN = { x: 214, y: 404 };
 
@@ -636,7 +637,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     }
     if (q.blush > 0.01) {
       for (const [cx, cy] of CHEEKS) {
-        const x = PIC.x + cx * PIC.s, y = PIC.y + cy * PIC.s, r = 46;
+        const x = PIC.x + cx * PIC.s, y = PIC.y + cy * PIC.s, r = 40;
         const g = c.createRadialGradient(x, y, 0, x, y, r);
         g.addColorStop(0, `rgba(255,105,115,${0.55 * q.blush * reveal})`);
         g.addColorStop(1, 'rgba(255,105,115,0)');
@@ -1017,7 +1018,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   raf = requestAnimationFrame(frame);
 
   (async () => {
-    [pic, face] = await Promise.all([loadImage(base + 'nailong.png'), loadImage(base + 'nailong-face.png')]);
+    [pic, face] = await Promise.all([loadImage(base + 'nailong.webp'), loadImage(base + 'nailong-face.webp')]);
     if (!alive) return;
     picNight = document.createElement('canvas');
     picNight.width = pic.width;
@@ -1069,8 +1070,8 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       c.fillStyle = '#fff4dc';
       c.fillRect(0, 0, size, size);
       c.imageSmoothingQuality = 'high';
-      const k = (size * 0.9) / Math.max(face.width, face.height);
-      c.drawImage(face, (size - face.width * k) / 2, (size - face.height * k) / 2 + size * 0.04, face.width * k, face.height * k);
+      const k = size / Math.max(face.width, face.height);
+      c.drawImage(face, (size - face.width * k) / 2, (size - face.height * k) / 2, face.width * k, face.height * k);
       return cv.toDataURL('image/png');
     },
     destroy() {
