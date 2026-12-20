@@ -1,10 +1,18 @@
 # Nailong
 
-### ▶ [Play with Nailong](https://shiroe28.github.io/Nailong/)
+<p align="center">
+  <a href="https://shiroe28.github.io/Nailong/">
+    <img src="docs/promo.webp" width="720" alt="Nailong sails in, waves hi, drinks his milk, dances and hugs a heart">
+  </a>
+</p>
 
-[![Nailong sails in, waves hi, drinks his milk, dances and hugs a heart](docs/promo.webp)](https://shiroe28.github.io/Nailong/)
+<p align="center">
+  <a href="https://shiroe28.github.io/Nailong/">
+    <img src="docs/play-button.png" width="420" alt="Play with Nailong">
+  </a>
+</p>
 
-<sub>15-second promo, made with Remotion: [full-quality MP4](docs/nailong-promo.mp4)</sub>
+<p align="center"><sub>15-second promo made with Remotion · <a href="docs/nailong-promo.mp4">full-quality MP4</a></sub></p>
 
 A single-screen React (Vite) toy. Nailong, the round yellow baby dino, bobs in a little wooden
 boat on a moonlit sea. He sits in the boat, leans toward your cursor, goes shy if you hover on him, giggles when
@@ -96,4 +104,5 @@ npx remotion render NailongPromo out/nailong-promo.mp4
 ```
 
 The scenes live in `video/src/scenes.tsx` (sail in, hello, milk, dance, come play) and are laid
-out on one timeline in `video/src/NailongPromo.tsx`.
+out on one timeline in `video/src/NailongPromo.tsx`. The **Play with Nailong** button above is
+the `PlayButton` still (`npx remotion still PlayButton ../docs/play-button.png`).
