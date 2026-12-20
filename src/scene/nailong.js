@@ -1,40 +1,23 @@
 /*
-  Luffy sprite controller.
+  Nailong sprite controller.
 
   Every atlas frame is placed in one "plate" space (the 1280x720 source frame of
   the front-facing pose), so the controller only decides WHICH frame shows and
   how two frames dissolve; the engine decides where the plate sits on screen.
 */
 
-// head-turn ramps: index 0 is facing front, the last index is the full turn
-export const RIGHT = [12, 3, 4, 5, 6];       // head turning toward screen-right
-export const LEFT = [12, 23, 22, 17, 19];    // head turning toward screen-left
-const FRONT = 12;
-const BLINK = [[15, 0.05], [16, 0.075], [15, 0.05]];
-const BLUSH = [26, 27, 28];
-const LAUGH = range(29, 38);
-const LAUGH_LOOP = range(31, 38);
-const GUST = range(39, 62);
-const GRIN = range(64, 69);
-
-function range(a, b) {
-  const out = [];
-  for (let i = a; i <= b; i++) out.push(i);
-  return out;
-}
-
-export function createLuffy(emit) {
+export function createNailong(emit, seq, events) {
   const st = {
-    mode: 'idle',           // idle | blush | laugh | gust
-    shown: FRONT,
-    prev: FRONT,
+    mode: 'idle',           // idle | shy | giggle | dance
+    shown: seq.front,
+    prev: seq.front,
     fade: 1,
     fadeDur: 0.1,
     turn: 0,                // signed ramp index, -4..4
     blink: null,            // { step, t }
     blinkAt: 2.4,
     seq: null,              // { frames, fps, i, t, hold, onFrame, done }
-    laughMore: 0,
+    giggleMore: 0,
     time: 0,
   };
 
@@ -57,7 +40,7 @@ export function createLuffy(emit) {
     st.mode = 'idle';
     st.seq = null;
     st.turn = 0;
-    show(FRONT, fadeDur);
+    show(seq.front, fadeDur);
     st.blinkAt = st.time + 1.6 + Math.random() * 2;
   }
 
@@ -65,56 +48,52 @@ export function createLuffy(emit) {
     get mode() { return st.mode; },
     get state() { return st; },
 
-    laugh() {
-      if (st.mode === 'gust') return false;
-      if (st.mode === 'laugh') {
-        st.laughMore = Math.min(st.laughMore + 1, 2);
+    giggle() {
+      if (st.mode === 'dance') return false;
+      if (st.mode === 'giggle') {
+        st.giggleMore = Math.min(st.giggleMore + 1, 2);
         return true;
       }
-      st.mode = 'laugh';
-      st.laughMore = 0;
+      st.mode = 'giggle';
+      st.giggleMore = 0;
       const next = () => {
-        if (st.laughMore > 0) {
-          st.laughMore--;
-          play(LAUGH_LOOP, 14, { fadeIn: 0, done: next });
+        if (st.giggleMore > 0) {
+          st.giggleMore--;
+          play(seq.giggleLoop, 14, { fadeIn: 0, done: next });
         } else {
           backToIdle(0.14);
         }
       };
-      play(LAUGH, 14, { done: next });
+      play(seq.giggle, 14, { done: next });
       return true;
     },
 
-    gust() {
-      if (st.mode === 'gust') return false;
-      st.mode = 'gust';
-      play(GUST, 13, {
+    dance() {
+      if (st.mode === 'dance') return false;
+      st.mode = 'dance';
+      play(seq.dance, 13, {
         fadeIn: 0.08,
         onFrame: f => {
-          if (f === 39) emit('wind');
-          if (f === 43) emit('hatOff');
-          if (f === 47) emit('stretch');
-          if (f === 56) emit('catch');
+          const cue = events?.dance?.[f];
+          if (cue) emit(cue);
         },
-        done: () => {
-          play([63], 1, {
-            fadeIn: 0,
-            hold: 0.32,
-            onFrame: () => emit('don'),
-            done: () => play(GRIN, 9, { fadeIn: 0, hold: 0.9, done: () => backToIdle(0.26) }),
-          });
-        },
+        // A single frame lasts one full step before any extra hold.
+        done: () => play(seq.tada, 1 / 0.45, {
+          fadeIn: 0,
+          onFrame: () => emit('tada'),
+          done: () => play(seq.grin, 9, { fadeIn: 0, done: () => backToIdle(0.26) }),
+        }),
       });
       return true;
     },
 
     /** hovering on him long enough: he goes shy */
-    blush(on) {
+    shy(on) {
       if (on && st.mode === 'idle' && Math.abs(st.turn) <= 1) {
-        st.mode = 'blush';
-        play(BLUSH, 9, { fadeIn: 0.12, hold: Infinity });
-        emit('blush');
-      } else if (!on && st.mode === 'blush') {
+        st.mode = 'shy';
+        play(seq.shy, 9, { fadeIn: 0.12, hold: Infinity });
+        emit('shy');
+      } else if (!on && st.mode === 'shy') {
         backToIdle(0.2);
       }
     },
@@ -149,32 +128,32 @@ export function createLuffy(emit) {
       if (st.mode !== 'idle') return;
 
       // continuous head follow, with hysteresis so it never flickers between two drawings
-      const pos = Math.max(-1, Math.min(1, u)) * (RIGHT.length - 1);
+      const pos = Math.max(-1, Math.min(1, u)) * ((u < 0 ? seq.left : seq.right).length - 1);
       if (Math.abs(pos - st.turn) > 0.62) {
         st.turn += Math.sign(pos - st.turn);
       }
-      const base = st.turn >= 0 ? RIGHT[st.turn] : LEFT[-st.turn];
+      const base = st.turn >= 0 ? seq.right[st.turn] : seq.left[-st.turn];
 
       // blinking, only when looking (almost) straight ahead
       if (st.blink) {
         st.blink.t += dt;
-        const [, d] = BLINK[st.blink.step];
+        const d = st.blink.step === 1 ? 0.075 : 0.05;
         if (st.blink.t >= d) {
           st.blink.t = 0;
           st.blink.step++;
-          if (st.blink.step >= BLINK.length) {
+          if (st.blink.step >= seq.blink.length) {
             st.blink = null;
             st.blinkAt = st.time + 2 + Math.random() * 3.6;
             show(base, 0.05);
             return;
           }
         }
-        show(BLINK[st.blink.step][0], 0);
+        show(seq.blink[st.blink.step], 0);
         return;
       }
       if (st.turn === 0 && st.time >= st.blinkAt && st.fade >= 1) {
         st.blink = { step: 0, t: 0 };
-        show(BLINK[0][0], 0);
+        show(seq.blink[0], 0);
         return;
       }
       if (st.turn !== 0) st.blinkAt = Math.max(st.blinkAt, st.time + 0.8);

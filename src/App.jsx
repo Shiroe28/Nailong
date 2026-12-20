@@ -3,25 +3,24 @@ import { createEngine } from './scene/engine';
 import { createAudio } from './audio';
 import Poster from './components/Poster';
 
-const START_BOUNTY = 30_000_000;
+const START_STATS = { points: 30_000_000, giggle: 0, dance: 0, milk: 0 };
 
 const POPS = {
-  laugh: { kind: 'shi', text: ['シシシッ!', 'シシシ!', 'しししっ'] },
-  blush: { kind: 'tere', text: ['照れ…', 'えへへ'] },
-  wind: { kind: 'wind', text: ['ビュオォ!'] },
-  hatOff: { kind: 'hat', text: ['ぼうし!?'] },
-  stretch: { kind: 'gomu', text: ['ゴムゴムの〜!'] },
-  catch: { kind: 'catch', text: ['キャッチ!'] },
-  don: { kind: 'don', text: ['ドン!!'] },
-  meat: { kind: 'meat', text: ['ニク!!', 'うめぇ!'] },
-  splash: { kind: 'small', text: ['ちゃぷ'] },
+  giggle: ['嘿嘿~', 'hehe~'],
+  shy: ['害羞…', '>///<'],
+  music: ['♪♫'],
+  wiggle: ['扭扭~'],
+  spin: ['转圈圈!'],
+  tada: ['我是奶龙!!'],
+  milk: ['奶!!', '好喝~'],
+  splash: ['噗通'],
 };
 
 const REWARD = {
-  laugh: () => (1 + Math.floor(Math.random() * 40)) * 100_000,
-  blush: () => 1_000_000,
-  meat: () => 12_000_000,
-  don: () => 150_000_000,
+  giggle: () => (1 + Math.floor(Math.random() * 40)) * 100_000,
+  shy: () => 1_000_000,
+  milk: () => 12_000_000,
+  tada: () => 150_000_000,
 };
 
 function read(key, fallback) {
@@ -44,42 +43,42 @@ export default function App() {
   const audioRef = useRef(null);
   if (!audioRef.current) audioRef.current = createAudio();
 
-  const [theme, setTheme] = useState(() => read('luffy-theme', 'night'));
+  const [theme, setTheme] = useState(() => read('nailong-theme', 'night'));
   const [sound, setSound] = useState(false);
   const [ready, setReady] = useState(false);
   const [portrait, setPortrait] = useState(null);
-  const [crew, setCrew] = useState(() => read('luffy-crew', { bounty: START_BOUNTY, laugh: 0, gust: 0, meat: 0 }));
+  const [stats, setStats] = useState(() => read('nailong-stats', START_STATS));
   const [bump, setBump] = useState(null);
   const [pops, setPops] = useState([]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'day' ? '#2f7fd6' : '#070b24');
-    write('luffy-theme', theme);
+    write('nailong-theme', theme);
     engineRef.current?.setTheme(theme);
   }, [theme]);
 
-  useEffect(() => { write('luffy-crew', crew); }, [crew]);
+  useEffect(() => { write('nailong-stats', stats); }, [stats]);
 
   const addPop = useCallback((type, at) => {
     const def = POPS[type];
     if (!def || !at) return;
     const id = Math.random().toString(36).slice(2);
-    const text = def.text[(Math.random() * def.text.length) | 0];
-    const rot = def.kind === 'don' ? -6 : (Math.random() * 24 - 12);
-    setPops(p => [...p.slice(-10), { id, text, kind: def.kind, x: at.x, y: at.y, rot }]);
-    window.setTimeout(() => setPops(p => p.filter(q => q.id !== id)), def.kind === 'don' ? 1700 : 1400);
+    const text = def[(Math.random() * def.length) | 0];
+    const rot = type === 'tada' ? -6 : (Math.random() * 24 - 12);
+    setPops(p => [...p.slice(-10), { id, text, kind: type, x: at.x, y: at.y, rot }]);
+    window.setTimeout(() => setPops(p => p.filter(q => q.id !== id)), type === 'tada' ? 1700 : 1400);
   }, []);
 
   const reward = useCallback((type) => {
     const amount = REWARD[type]?.();
     if (!amount) return;
-    setCrew(c => ({
+    setStats(c => ({
       ...c,
-      bounty: c.bounty + amount,
-      laugh: c.laugh + (type === 'laugh' ? 1 : 0),
-      gust: c.gust + (type === 'don' ? 1 : 0),
-      meat: c.meat + (type === 'meat' ? 1 : 0),
+      points: c.points + amount,
+      giggle: c.giggle + (type === 'giggle' ? 1 : 0),
+      dance: c.dance + (type === 'tada' ? 1 : 0),
+      milk: c.milk + (type === 'milk' ? 1 : 0),
     }));
     setBump({ amount, id: Date.now() });
   }, []);
@@ -92,7 +91,7 @@ export default function App() {
       sea: seaRef.current,
       root: stageRef.current,
       reduced,
-      theme: read('luffy-theme', 'night'),
+      theme: read('nailong-theme', 'night'),
       onEvent(type, at) {
         if (type === 'ready') {
           setReady(true);
@@ -102,7 +101,7 @@ export default function App() {
         audioRef.current.play(type);
         addPop(type, at);
         reward(type);
-        if (type === 'don' && !reduced) {
+        if (type === 'tada' && !reduced) {
           const el = stageRef.current?.querySelector('.world');
           if (el) {
             el.classList.remove('is-shaking');
@@ -119,11 +118,11 @@ export default function App() {
   // keyboard
   useEffect(() => {
     const onKey = e => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       const eng = engineRef.current;
-      if (k === 'l') eng?.laugh();
-      else if (k === 'g') eng?.gust();
+      if (k === 'l') eng?.giggle();
+      else if (k === 'd' || k === 'g') eng?.dance();
       else if (k === 'f') eng?.feed();
       else if (k === 't') setTheme(t => (t === 'day' ? 'night' : 'day'));
       else if (k === 'm') toggleSound();
@@ -133,10 +132,8 @@ export default function App() {
   });
 
   function toggleSound() {
-    setSound(s => {
-      audioRef.current.setEnabled(!s);
-      return !s;
-    });
+    audioRef.current.setEnabled(!sound);
+    setSound(!sound);
   }
 
   const night = theme !== 'day';
@@ -146,22 +143,20 @@ export default function App() {
       <div className="world" onAnimationEnd={e => e.currentTarget.classList.remove('is-shaking')}>
         <canvas ref={skyRef} className="layer" aria-hidden="true" />
         <div className="wordmark" aria-hidden="true">
-          <span className="wordmark__text" data-text="LUFFY">LUFFY</span>
+          <span className="wordmark__text" data-text="NAILONG">NAILONG</span>
         </div>
         <canvas
           ref={seaRef}
           className="layer layer--sea"
           role="img"
-          aria-label="Chibi Luffy sitting in a small wooden boat on the sea. Click him to make him laugh."
+          aria-label="Nailong in a little boat. Tap him to giggle (L), linger to make him shy, tap his belly or swipe across him to dance (D or G), and tap the bottle for milk (F)."
         />
       </div>
 
       <div className="ui">
         <header className="brand">
-          <p className="brand__eyebrow"><span>麦わらの一味</span> · Captain · No.001</p>
           <h1 className="brand__title">
-            <span className="brand__jp">麦わらのルフィ</span>
-            <span className="brand__en">Straw Hat Luffy</span>
+            <span lang="zh-Hans">奶龙</span> · Nailong
           </h1>
         </header>
 
@@ -180,23 +175,35 @@ export default function App() {
             className={'chip-btn' + (sound ? ' is-on' : '')}
             onClick={toggleSound}
             aria-pressed={sound}
-            aria-label={sound ? 'Mute the sea (M)' : 'Turn sound on (M)'}
+            aria-label={sound ? 'Mute sound (M)' : 'Turn sound on (M)'}
             title={sound ? 'Sound on (M)' : 'Sound off (M)'}
           >
             {sound ? <SoundIcon /> : <MuteIcon />}
           </button>
+          <button
+            type="button"
+            className="chip-btn chip-btn--dance"
+            onClick={() => engineRef.current?.dance()}
+            aria-label="Make Nailong dance (D or G)"
+            title="Wiggle dance (D or G)"
+            disabled={!ready}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+              <path d="M8 5l13-3v14a4 3 0 1 1-2-2.6V7L10 9v10a4 3 0 1 1-2-2.6Z" />
+            </svg>
+          </button>
         </div>
 
         <Poster
-          crew={crew}
+          stats={stats}
           bump={bump}
           portrait={portrait}
-          onReset={() => setCrew({ bounty: START_BOUNTY, laugh: 0, gust: 0, meat: 0 })}
+          onReset={() => setStats(START_STATS)}
         />
 
-        <p className="vertical" aria-hidden="true">モンキー・D・ルフィ</p>
+        <p className="vertical" lang="zh-Hans" aria-hidden="true">我是奶龙</p>
 
-        <div className="pops" aria-live="polite">
+        <div className="pops" lang="zh-Hans" aria-live="polite">
           {pops.map(p => (
             <span
               key={p.id}
