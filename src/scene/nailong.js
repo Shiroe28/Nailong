@@ -19,12 +19,13 @@ const CUES = [[0, 'music'], [0.45, 'wiggle'], [D.wiggle, 'spin'], [D.wiggle2, 't
 
 export function createNailong(emit) {
   const st = {
-    mode: 'idle',           // idle | shy | giggle | dance
+    mode: 'idle',           // idle | shy | giggle | dance | drink
     t: 0,                   // time in the current mode
     time: 0,
     giggleLeft: 0,
     cue: 0,
     blush: 0,               // eased toward the mode's target
+    gulpAt: -9,
   };
   const pose = { lean: 0, shift: 0, lift: 0, sx: 1, sy: 1, grow: 1, blush: 0 };
 
@@ -39,7 +40,7 @@ export function createNailong(emit) {
     pose,
 
     giggle() {
-      if (st.mode === 'dance') return false;
+      if (st.mode === 'dance' || st.mode === 'drink') return false;
       if (st.mode === 'giggle') {
         st.giggleLeft = Math.min(st.giggleLeft + 0.9, 2.7);   // clicking again keeps him going
         return true;
@@ -50,10 +51,18 @@ export function createNailong(emit) {
     },
 
     dance() {
-      if (st.mode === 'dance') return false;
+      if (st.mode === 'dance' || st.mode === 'drink') return false;
       enter('dance');
       return true;
     },
+
+    /** the bottle is at his mouth: he holds still, sips, and goes pink */
+    drink(on) {
+      if (on) enter('drink');
+      else if (st.mode === 'drink') enter('idle');
+    },
+    /** one swallow: a little squish */
+    gulp() { st.gulpAt = st.time; },
 
     /** hovering on him long enough: he goes shy */
     shy(on) {
@@ -75,7 +84,13 @@ export function createNailong(emit) {
       const br = Math.sin(st.time * 1.7) * 0.012;
       sx -= br; sy += br;
 
-      if (st.mode === 'shy') {
+      if (st.mode === 'drink') {
+        const g = Math.exp(-(st.time - st.gulpAt) * 7);
+        lean = 0.03; shift = 0;
+        lift = 6 + 10 * g;
+        sx += 0.035 * g; sy -= 0.05 * g;
+        blush = 0.7;
+      } else if (st.mode === 'shy') {
         lean = -0.07 + Math.sin(t * 2.2) * 0.02;
         shift = -10;
         blush = 1;
