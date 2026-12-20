@@ -6,11 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "render": "python tools/nailong/real_frames.py _render",
-    "frames": "python tools/nailong/pack_frames.py _render public/frames 0.75",
-    "render:blender": "blender -b --factory-startup -P tools/nailong/render_nailong.py -- --out _render",
-    "frames:blender": "python tools/nailong/pack_frames.py _render public/frames"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.2.0",

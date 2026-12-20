@@ -3,4 +3,3 @@ dist
 _src
 *.zip
 .DS_Store
-_render
