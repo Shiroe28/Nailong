@@ -1,19 +1,20 @@
-import { createLuffy } from './luffy';
+import { createNailong } from './nailong';
 import { mix, css } from './palette';
 
 /*
   Two canvases:
     sky  - gradient, stars, moon/sun, clouds, gulls        (behind the DOM wordmark)
-    sea  - ocean, boat, Luffy, lantern, meat, every effect  (in front of the wordmark)
-  Luffy and the boat live in "plate" units (the 1280x720 source frame); the
+    sea  - ocean, boat, Nailong, lantern, milk, every effect  (in front of the wordmark)
+  Nailong and the boat live in "plate" units (the 1280x720 source frame); the
   boat group is translated / rotated as one so he rides the swell with it.
 */
 
-const PLATE_CX = 641.5;     // brim centre of the front pose
+const PLATE_CX = 640;
 const WATERLINE = 760;      // plate y that sits on the water
-const TOP = 48;             // plate y of the top of his hat
-const HIT = { x: 641, y: 400, rx: 235, ry: 300 };
-const MEAT = { x: 978, y: 586 };
+const TOP = 70;             // top of his head
+const HIT = { x: 640, y: 380, rx: 250, ry: 310 };
+const BELLY = { x: 640, y: 520, rx: 130, ry: 100 };
+const MILK = { x: 978, y: 586 };
 const LANTERN = { x: 214, y: 404 };
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -53,11 +54,11 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
 
   // assets
   let meta = null;
-  const sheets = { base: null, gust: null };
+  const sheets = { base: null, dance: null };
   let half = false;
-  let gustLoading = null;
-  let pendingGust = false;
-  let reveal = 0;                            // Luffy fades in once his sheet is decoded
+  let danceLoading = null;
+  let nailong = null;
+  let reveal = 0;                            // Nailong fades in once his sheet is decoded
 
   // motion state
   const ptr = { x: 0, y: 0, nx: 0, ny: 0, inside: false, movedAt: -99, type: 'mouse', lx: 0, ly: 0, lt: 0 };
@@ -65,8 +66,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   const lean = { v: 0, d: 0 };
   const pop = { v: 1, d: 0 };
   const par = { x: { v: 0, d: 0 }, y: { v: 0, d: 0 } };
-  let chop = 0;                              // extra swell after a gust
-  let windBoost = 0;
+  let chop = 0;                              // extra swell after a dance
   let hoverTime = 0;
   let lastInteract = performance.now();
   let swipeCooldown = 0;
@@ -78,7 +78,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   let boatEase = 0;
   const roll = { v: 0, d: 0 };
 
-  const meat = { visible: true, scale: { v: 1, d: 0 }, respawnAt: 0 };
+  const milk = { visible: true, scale: { v: 1, d: 0 }, respawnAt: 0 };
 
   // scenery + fx
   let stars = [];
@@ -88,33 +88,31 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   const shooting = [];
   let nextShooting = 6;
   const parts = [];
-  const streaks = [];
   let focus = null;
 
   const emit = (type, data) => onEvent && onEvent(type, data);
 
-  const luffy = createLuffy(name => {
-    if (name === 'wind') {
-      spawnWind();
+  function onPose(name) {
+    if (name === 'music') {
+      spawnNotes();
       chop = 1;
-      windBoost = 1;
-      emit('wind', toScreen(320, 380));
-    } else if (name === 'hatOff') {
-      emit('hatOff', toScreen(1040, 120));
-    } else if (name === 'stretch') {
-      emit('stretch', toScreen(1010, 300));
-    } else if (name === 'catch') {
-      const p = toScreen(1110, 220);
-      burst(p.x, p.y, 14, 'spark');
-      emit('catch', p);
-    } else if (name === 'don') {
-      const p = toScreen(PLATE_CX, 210);
+      emit(name, toScreen(340, 250));
+    } else if (name === 'wiggle' || name === 'spin') {
+      for (const side of [-1, 1]) {
+        const p = toScreen(PLATE_CX + side * 280, 390);
+        burst(p.x, p.y, 9, 'spark');
+      }
+      emit(name, toScreen(name === 'wiggle' ? 935 : 355, 175));
+    } else if (name === 'tada') {
+      const p = toScreen(PLATE_CX, 250);
       if (!reduced) focus = { t: 0, dur: 0.9, x: p.x, y: p.y, lines: [], refresh: 0 };
-      burst(p.x, p.y - 40 * L.s, 26, 'coin');
+      burst(p.x, p.y - 40 * L.s, 26, 'heart');
       pop.v = 0.9; pop.d = 2;
-      emit('don', toScreen(PLATE_CX, 120));
+      emit(name, toScreen(PLATE_CX, 60));
+    } else if (name === 'shy') {
+      emit(name, toScreen(880, 200));
     }
-  });
+  }
 
   // ───────────────────────────── layout
   function resize() {
@@ -141,7 +139,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     L.my = h * (portrait ? 0.12 : 0.19);
     L.mr = Math.max(18, Math.min(w, h) * 0.05);
     root.style.setProperty('--horizon', L.horizon.toFixed(1) + 'px');
-    root.style.setProperty('--luffy-top', (L.waterY - (WATERLINE - TOP) * L.s).toFixed(1) + 'px');
+    root.style.setProperty('--nailong-top', (L.waterY - (WATERLINE - TOP) * L.s).toFixed(1) + 'px');
     seedSky();
   }
 
@@ -184,36 +182,32 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     const c = Math.cos(-bob.r), s = Math.sin(-bob.r);
     return { x: (dx * c - dy * s) / L.s + PLATE_CX, y: (dx * s + dy * c) / L.s + WATERLINE };
   }
-  function overHat(x, y) {
-    if (luffy.mode === 'gust') return false;
+  function overNailong(x, y, zone = HIT) {
     const p = toPlate(x, y);
-    const nx = (p.x - PLATE_CX) / 300, ny = (p.y - 200) / 155;
-    return nx * nx + ny * ny <= 1 && p.y < 325;
-  }
-  function overLuffy(x, y) {
-    const p = toPlate(x, y);
-    const nx = (p.x - HIT.x) / HIT.rx, ny = (p.y - HIT.y) / HIT.ry;
+    const nx = (p.x - zone.x) / zone.rx, ny = (p.y - zone.y) / zone.ry;
     return nx * nx + ny * ny <= 1;
   }
-  function overMeat(x, y) {
-    if (!meat.visible) return false;
+  function overMilk(x, y) {
+    if (!milk.visible) return false;
     const p = toPlate(x, y);
-    return Math.hypot(p.x - MEAT.x, p.y - MEAT.y) < 80;
+    return Math.hypot(p.x - MILK.x, p.y - MILK.y) < 80;
   }
 
   // ───────────────────────────── effects
   function burst(x, y, n, kind) {
+    if (reduced) return;
     for (let i = 0; i < n; i++) {
       const a = rand(0, Math.PI * 2);
-      const sp = kind === 'coin' ? rand(160, 420) : rand(60, 260);
+      const sp = kind === 'heart' ? rand(160, 420) : rand(60, 260);
       parts.push({
         kind, x, y,
+        color: kind === 'heart' ? (i % 2 ? '#ff86aa' : '#ffda58') : null,
         vx: Math.cos(a) * sp,
-        vy: Math.sin(a) * sp - (kind === 'coin' ? 260 : 40),
-        life: 0, max: kind === 'coin' ? rand(1.1, 1.6) : rand(0.5, 1),
-        r: kind === 'coin' ? rand(5, 9) : rand(3, 7),
+        vy: Math.sin(a) * sp - (kind === 'heart' ? 260 : 40),
+        life: 0, max: kind === 'heart' ? rand(1.1, 1.6) : rand(0.5, 1),
+        r: kind === 'heart' ? rand(5, 9) : rand(3, 7),
         rot: rand(0, 6), spin: rand(-8, 8),
-        g: kind === 'coin' ? 900 : kind === 'drop' || kind === 'crumb' ? 700 : 0,
+        g: kind === 'heart' ? 900 : kind === 'drop' || kind === 'milkDrop' ? 700 : 0,
       });
     }
     if (parts.length > 500) parts.splice(0, parts.length - 500);
@@ -229,18 +223,16 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     }
   }
 
-  function spawnWind() {
+  function spawnNotes() {
     if (reduced) return;
     for (let i = 0; i < 18; i++) {
-      streaks.push({
-        x: -rand(0, w * 0.8),
-        y: rand(h * 0.12, h * 0.9),
-        len: rand(160, 520),
-        speed: rand(1300, 2300),
-        amp: rand(6, 26),
-        k: rand(0.008, 0.02),
-        ph: rand(0, 6),
-        width: rand(1.2, 3.6),
+      const side = i % 2 ? 1 : -1;
+      parts.push({
+        kind: 'note', x: side * rand(225, 325), y: rand(340, 460),
+        vx: side * 32, vy: -rand(260, 350), g: 0,
+        life: -i * 0.1, max: 1.1, r: rand(0.75, 1.25),
+        rot: rand(-0.4, 0.4), spin: rand(-0.5, 0.5),
+        pair: Math.random() < 0.5, color: ['#ff90b5', '#ffda58', '#fff4dc'][i % 3],
       });
     }
   }
@@ -347,7 +339,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     const cloudC = mix('cloud', dayMix), lightC = mix('cloudLight', dayMix);
     const ca = 0.5 + dayMix * 0.42;
     for (const cl of clouds) {
-      cl.x += (cl.speed * (1 + windBoost * 14) * cl.depth) * dt * (M || 0.0001);
+      cl.x += (cl.speed * cl.depth) * dt * (M || 0.0001);
       const sc = cl.sc * Math.max(0.55, Math.min(1.2, w / 1400));
       if (cl.x - 120 * sc > w) {
         Object.assign(cl, makeCloud(-200 * sc));
@@ -379,7 +371,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.lineCap = 'round';
     for (let i = birds.length - 1; i >= 0; i--) {
       const b = birds[i];
-      b.x += b.v * (1 + windBoost * 3) * dt;
+      b.x += b.v * dt;
       if (b.x > w + 60) { birds.splice(i, 1); continue; }
       const f = Math.sin(time * 7 + b.ph);
       const s = 9 * b.sc;
@@ -509,11 +501,10 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     }
 
     drawParts(c, dt, false);
-    drawStreaks(c, dt);
     drawFocus(c, dt);
   }
 
-  // ───────────────────────────── boat + Luffy (plate units)
+  // ───────────────────────────── boat + Nailong (plate units)
   function hullPath(c) {
     c.beginPath();
     c.moveTo(250, 615);
@@ -562,8 +553,8 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.lineWidth = 7;
     c.beginPath(); c.moveTo(276, 628); c.lineTo(276, 392); c.lineTo(LANTERN.x - 4, 392); c.stroke();
 
-    // Luffy
-    drawLuffy(c, dt);
+    // Nailong
+    drawNailong(c, dt);
 
     // near side of the hull
     const hg = c.createLinearGradient(0, 615, 0, 822);
@@ -616,13 +607,13 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.lineWidth = 5;
     c.stroke();
 
-    drawMeat(c, ink);
+    drawMilk(c, ink);
     drawLantern(c, ink, night, flick);
 
     c.restore();
   }
 
-  function drawLuffy(c, dt) {
+  function drawNailong(c, dt) {
     if (!meta || !sheets.base) return;
     reveal = Math.min(1, reveal + dt * 2.2);
     const pivotX = PLATE_CX, pivotY = 700;
@@ -632,7 +623,10 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.rotate(lean.v * 0.03);
     c.scale(pop.v, 2 - pop.v);
     c.translate(-pivotX, -pivotY);
-    for (const [f, a] of luffy.layers()) {
+    // the renders are lit like a sunny studio; settle him into the moonlight at night
+    const night = 1 - dayMix;
+    if (night > 0.02) c.filter = `brightness(${(1 - 0.2 * night).toFixed(3)}) saturate(${(1 - 0.1 * night).toFixed(3)})`;
+    for (const [f, a] of nailong.layers()) {
       if (a <= 0.004) continue;
       const fr = meta.frames[f];
       const img = sheets[fr.sheet];
@@ -645,35 +639,70 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.restore();
   }
 
-  function drawMeat(c, ink) {
-    const k = meat.scale.v;
+  function drawMilk(c, ink) {
+    const k = reduced ? Number(milk.visible) : milk.scale.v;
     if (k < 0.02) return;
     c.save();
-    c.translate(MEAT.x, MEAT.y + Math.sin(time * 2.4) * 2 * M);
+    c.translate(MILK.x, MILK.y + Math.sin(time * 2.4) * 2 * M);
     c.rotate(-0.22);
     c.scale(k, k);
-    // bone
-    c.lineCap = 'round';
-    c.strokeStyle = ink; c.lineWidth = 24;
-    c.beginPath(); c.moveTo(-64, 0); c.lineTo(64, 0); c.stroke();
-    c.fillStyle = ink;
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.beginPath(); c.arc(sx * 68, sy * 9, 15, 0, 6.283); c.fill(); }
-    c.strokeStyle = '#f6eedb'; c.lineWidth = 15;
-    c.beginPath(); c.moveTo(-64, 0); c.lineTo(64, 0); c.stroke();
-    c.fillStyle = '#f6eedb';
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { c.beginPath(); c.arc(sx * 68, sy * 9, 10.5, 0, 6.283); c.fill(); }
-    // the meat
-    const mg = c.createLinearGradient(0, -36, 0, 34);
-    mg.addColorStop(0, '#e07a42');
-    mg.addColorStop(1, '#8e3a1c');
-    c.fillStyle = mg;
-    c.beginPath(); c.ellipse(4, 0, 44, 34, 0, 0, 6.283); c.fill();
-    c.strokeStyle = ink; c.lineWidth = 5; c.stroke();
-    c.fillStyle = 'rgba(255,220,170,0.55)';
-    c.beginPath(); c.ellipse(-8, -14, 16, 7, -0.35, 0, 6.283); c.fill();
-    c.strokeStyle = 'rgba(90,30,10,0.55)'; c.lineWidth = 3;
-    c.beginPath(); c.arc(16, 6, 14, 0.2, 1.6); c.stroke();
+    const glass = c.createLinearGradient(-36, 0, 36, 0);
+    glass.addColorStop(0, '#b8dff8');
+    glass.addColorStop(0.3, '#fff');
+    glass.addColorStop(0.7, '#fffaf1');
+    glass.addColorStop(1, '#bad5eb');
+    c.fillStyle = glass;
+    c.strokeStyle = ink; c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-20, -45); c.lineTo(20, -45);
+    c.bezierCurveTo(20, -18, 36, -29, 36, 0);
+    c.lineTo(36, 40); c.quadraticCurveTo(36, 55, 20, 55);
+    c.lineTo(-20, 55); c.quadraticCurveTo(-36, 55, -36, 40);
+    c.lineTo(-36, 0); c.bezierCurveTo(-36, -29, -20, -18, -20, -45);
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#79caff';
+    c.beginPath(); c.roundRect(-27, -60, 54, 19, 6); c.fill(); c.stroke();
+    c.strokeStyle = '#d4f3ff'; c.lineWidth = 3;
+    for (let x = -17; x <= 17; x += 8) {
+      c.beginPath(); c.moveTo(x, -54); c.lineTo(x, -48); c.stroke();
+    }
+    c.translate(0, 16);
+    drawHeart(c, 18, '#ff7896');
     c.restore();
+  }
+
+  function drawHeart(c, r, color) {
+    c.fillStyle = color;
+    c.strokeStyle = '#903d4c'; c.lineWidth = r * 0.12;
+    c.beginPath();
+    c.moveTo(0, r);
+    c.bezierCurveTo(-0.25 * r, 0.75 * r, -r, 0.25 * r, -r, -0.32 * r);
+    c.bezierCurveTo(-r, -r, -0.32 * r, -1.08 * r, 0, -0.55 * r);
+    c.bezierCurveTo(0.32 * r, -1.08 * r, r, -r, r, -0.32 * r);
+    c.bezierCurveTo(r, 0.25 * r, 0.25 * r, 0.75 * r, 0, r);
+    c.closePath();
+    c.fill(); c.stroke();
+  }
+
+  function drawNote(c, pair, color) {
+    c.fillStyle = color;
+    c.strokeStyle = '#402d46'; c.lineWidth = 2.5;
+    c.lineJoin = 'round';
+    c.beginPath();
+    if (pair) {
+      c.moveTo(-10, 10); c.lineTo(-10, -15); c.lineTo(12, -20);
+      c.lineTo(12, 6); c.lineTo(7, 6); c.lineTo(7, -11);
+      c.lineTo(-5, -8); c.lineTo(-5, 10);
+    } else {
+      c.moveTo(-2, 10); c.lineTo(-2, -20);
+      c.bezierCurveTo(2, -20, 20, -8, 12, 1);
+      c.quadraticCurveTo(12, -5, 3, -7); c.lineTo(3, 10);
+    }
+    c.closePath(); c.stroke(); c.fill();
+    for (const [x, y] of pair ? [[-12, 11], [5, 7]] : [[-4, 11]]) {
+      c.beginPath(); c.ellipse(x, y, 8, 6, -0.4, 0, 6.283);
+      c.stroke(); c.fill();
+    }
   }
 
   function drawLantern(c, ink, night, flick) {
@@ -709,7 +738,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.restore();
   }
 
-  // ───────────────────────────── particles / streaks / focus lines
+  // ───────────────────────────── particles / focus lines
   function drawParts(c, dt, surface) {
     const foam = css(mix('foam', dayMix));
     for (let i = parts.length - 1; i >= 0; i--) {
@@ -740,15 +769,24 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
           c.strokeStyle = foam; c.globalAlpha = a * 0.75; c.lineWidth = 1.2;
           c.beginPath(); c.arc(p.x, p.y, p.r * (0.6 + k * 0.6), 0, 6.283); c.stroke();
           break;
-        case 'crumb':
-          c.fillStyle = '#b4542a'; c.globalAlpha = a;
-          c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+        case 'milkDrop':
+          c.fillStyle = '#fff'; c.globalAlpha = a;
+          c.beginPath(); c.ellipse(p.x, p.y, p.r, p.r * 1.45, p.rot, 0, 6.283); c.fill();
           break;
-        case 'coin': {
-          const sx = Math.abs(Math.cos(p.rot));
+        case 'heart':
+          c.save(); c.translate(p.x, p.y); c.rotate(Math.sin(p.rot) * 0.5);
           c.globalAlpha = Math.min(1, a * 2);
-          c.fillStyle = '#ffd23f'; c.strokeStyle = '#9a6a10'; c.lineWidth = 1.5;
-          c.beginPath(); c.ellipse(p.x, p.y, p.r * sx + 0.6, p.r, 0, 0, 6.283); c.fill(); c.stroke();
+          drawHeart(c, p.r * 1.6, p.color);
+          c.restore();
+          break;
+        case 'note': {
+          // Keep late notes beside the moving boat until they fade out.
+          const pos = toScreen(PLATE_CX + p.x + 24 * Math.sin(7 * k), p.y);
+          const scale = p.r * clamp(L.s, 0.55, 1.2);
+          c.save(); c.translate(pos.x, pos.y); c.rotate(p.rot); c.scale(scale, scale);
+          c.globalAlpha = Math.min(1, k * 10, a * 3);
+          drawNote(c, p.pair, p.color);
+          c.restore();
           break;
         }
         default: { // spark: four-point star
@@ -763,27 +801,6 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       }
     }
     c.globalAlpha = 1;
-  }
-
-  function drawStreaks(c, dt) {
-    if (!streaks.length) return;
-    c.lineCap = 'round';
-    for (let i = streaks.length - 1; i >= 0; i--) {
-      const s = streaks[i];
-      s.x += s.speed * dt;
-      if (s.x - s.len > w + 40) { streaks.splice(i, 1); continue; }
-      const head = s.x, tail = s.x - s.len;
-      for (const [lw, a] of [[s.width * 2.6, 0.12], [s.width, 0.75]]) {
-        c.strokeStyle = `rgba(255,255,255,${a * (dayMix ? 0.9 : 0.8)})`;
-        c.lineWidth = lw;
-        c.beginPath();
-        for (let x = tail; x <= head; x += 14) {
-          const y = s.y + Math.sin(x * s.k + s.ph) * s.amp;
-          x === tail ? c.moveTo(x, y) : c.lineTo(x, y);
-        }
-        c.stroke();
-      }
-    }
   }
 
   function drawFocus(c, dt) {
@@ -822,7 +839,6 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     dayMix += (dayTarget - dayMix) * Math.min(1, dt * 2.2);
     if (Math.abs(dayTarget - dayMix) < 0.002) dayMix = dayTarget;
     chop = Math.max(0, chop - dt * 0.35);
-    windBoost = Math.max(0, windBoost - dt * 0.55);
     swipeCooldown = Math.max(0, swipeCooldown - dt);
 
     // the boat sails after the cursor, staying fully on screen
@@ -860,7 +876,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     const idleLook = now / 1000 - ptr.movedAt > 4.5 || !ptr.inside;
     let u = 0;
     if (!idleLook) {
-      const head = toScreen(PLATE_CX, 300);
+      const head = toScreen(PLATE_CX, 250);
       u = clamp((ptr.x - head.x) / Math.max(220, w * 0.3), -1, 1);
     }
     spring(look, u, dt, 60, 13);
@@ -872,29 +888,29 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     root.style.setProperty('--py', par.y.v.toFixed(4));
 
     // linger on him and he gets shy
-    if (meta && ptr.inside && ptr.type === 'mouse' && overLuffy(ptr.x, ptr.y)) {
+    if (meta && ptr.inside && ptr.type === 'mouse' && overNailong(ptr.x, ptr.y)) {
       hoverTime += dt;
-      if (hoverTime > 1.1 && luffy.mode === 'idle') luffy.blush(true);
+      if (hoverTime > 1.1 && nailong.mode === 'idle') nailong.shy(true);
     } else {
       hoverTime = 0;
-      if (luffy.mode === 'blush') luffy.blush(false);
+      if (nailong?.mode === 'shy') nailong.shy(false);
     }
 
-    // meat
-    if (!meat.visible && meat.respawnAt && now > meat.respawnAt) {
-      meat.visible = true;
-      meat.scale.v = 0; meat.scale.d = 0;
-      meat.respawnAt = 0;
+    // milk
+    if (!milk.visible && milk.respawnAt && now > milk.respawnAt) {
+      milk.visible = true;
+      milk.scale.v = 0; milk.scale.d = 0;
+      milk.respawnAt = 0;
     }
-    spring(meat.scale, meat.visible ? 1 : 0, dt, 160, 11);
+    spring(milk.scale, milk.visible ? 1 : 0, dt, 160, milk.visible ? 11 : 22);
 
-    // a sea breeze if nobody has played for a while
-    if (meta && luffy.mode === 'idle' && now - lastInteract > 40000) {
+    // a spontaneous dance if nobody has played for a while
+    if (meta && (nailong.mode === 'idle' || nailong.mode === 'shy') && now - lastInteract > 40000) {
       lastInteract = now;
-      api.gust();
+      api.dance();
     }
 
-    luffy.update(dt, look.v);
+    nailong?.update(dt, look.v);
     drawSky(dt);
     drawSea(dt);
     raf = requestAnimationFrame(frame);
@@ -907,16 +923,16 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     const now = performance.now();
     ptr.type = e.pointerType || 'mouse';
 
-    // a fast swipe across him calls up a gust
+    // a fast swipe across him starts a dance
     const dtm = now - ptr.lt;
-    if (meta && dtm > 0 && dtm < 90 && swipeCooldown <= 0) {
+    if (meta && ptr.lt && dtm > 0 && dtm < 90 && swipeCooldown <= 0) {
       const vx = (x - ptr.lx) / dtm, vy = (y - ptr.ly) / dtm;
       const cx = toScreen(PLATE_CX, 400).x;
       const top = toScreen(PLATE_CX, TOP).y, bottom = toScreen(PLATE_CX, 700).y;
       if (Math.abs(vx) > 1.7 && Math.abs(vx) > Math.abs(vy) * 1.4 &&
           (ptr.lx - cx) * (x - cx) <= 0 && y > top && y < bottom) {
         swipeCooldown = 1.5;
-        api.gust();
+        api.dance();
       }
     }
 
@@ -938,13 +954,16 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       if (parts.length > 500) parts.splice(0, parts.length - 500);
     }
 
-    if (Math.abs(x - ptr.x) + Math.abs(y - ptr.y) > 0.5) ptr.movedAt = now / 1000;
+    if (Math.abs(x - ptr.x) + Math.abs(y - ptr.y) > 0.5) {
+      ptr.movedAt = now / 1000;
+      lastInteract = now;
+    }
     ptr.x = x; ptr.y = y;
     ptr.nx = (x / w - 0.5) * 2;
     ptr.ny = (y / h - 0.5) * 2;
     ptr.inside = true;
     ptr.lx = x; ptr.ly = y; ptr.lt = now;
-    sea.style.cursor = meta && (overLuffy(x, y) || overMeat(x, y) || overHat(x, y)) ? 'pointer' : 'default';
+    sea.style.cursor = meta && (overNailong(x, y) || overMilk(x, y)) ? 'pointer' : 'default';
   }
   function onLeave() { ptr.inside = false; }
 
@@ -955,9 +974,9 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     ptr.lx = x; ptr.ly = y; ptr.lt = performance.now();
     lastInteract = performance.now();
     if (!meta) return;
-    if (overMeat(x, y)) { api.feed(); return; }
-    if (overHat(x, y)) { api.gust(); return; }
-    if (overLuffy(x, y)) { api.laugh(); return; }
+    if (overMilk(x, y)) { api.feed(); return; }
+    if (overNailong(x, y, BELLY)) { api.dance(); return; }
+    if (overNailong(x, y)) { api.giggle(); return; }
     if (y > L.horizon) {
       splash(x, y);
       emit('splash', { x, y });
@@ -989,81 +1008,76 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   raf = requestAnimationFrame(frame);
 
   (async () => {
-    const m = await (await fetch(base + 'frames/luffy.json')).json();
+    const m = await (await fetch(base + 'frames/nailong.json')).json();
     if (!alive) return;
     half = L.s * dpr < 0.75;
-    const pick = s => base + 'frames/' + (half ? m.sheets[s].file_half : m.sheets[s].file);
-    sheets.base = await loadImage(pick('base'));
+    sheets.base = await loadImage(sheetUrl(m.sheets.base));
     if (!alive) return;
+    nailong = createNailong(onPose, m.seq, m.events);
     meta = m;
+    lastInteract = performance.now();
     emit('ready');
-    // fetch the gust sheet once the page has settled
-    setTimeout(() => loadGust(pick), 700);
-    api._pick = pick;
-  })().catch(err => console.error('[luffy] failed to load frames', err));
+  })().catch(err => console.error('[nailong] failed to load frames', err));
 
-  function loadGust(pick) {
-    if (!gustLoading) {
-      gustLoading = loadImage(pick('gust')).then(img => {
-        sheets.gust = img;
-        if (pendingGust) { pendingGust = false; api.gust(); }
-      });
-    }
-    return gustLoading;
+  function sheetUrl(sheet) {
+    return base + 'frames/' + (half ? sheet.file_half : sheet.file);
   }
 
   const api = {
     setTheme(t) { dayTarget = t === 'day' ? 1 : 0; },
-    laugh() {
+    giggle() {
       if (!meta) return;
       lastInteract = performance.now();
-      if (luffy.mode === 'blush') luffy.state.mode = 'idle';
-      if (luffy.laugh()) {
+      if (nailong.giggle()) {
         pop.v = 0.92; pop.d = 1.8;
         const p = toScreen(PLATE_CX, 220);
         burst(p.x, p.y, 10, 'spark');
-        emit('laugh', toScreen(PLATE_CX + rand(-260, 260), rand(150, 300)));
+        emit('giggle', toScreen(PLATE_CX + rand(-260, 260), rand(150, 300)));
       }
     },
-    gust() {
+    dance() {
       if (!meta) return;
       lastInteract = performance.now();
-      if (!sheets.gust) {
-        pendingGust = true;
-        if (api._pick) loadGust(api._pick);
-        return;
+      if (sheets.dance) {
+        nailong.dance();
+      } else if (!danceLoading) {
+        // Coalesce taps while the first dance is loading. A failed load can be retried.
+        danceLoading = loadImage(sheetUrl(meta.sheets.dance)).then(img => {
+          if (!alive) return;
+          sheets.dance = img;
+          nailong.dance();
+        }).catch(err => {
+          danceLoading = null;
+          console.error('[nailong] failed to load dance', err);
+        });
       }
-      if (luffy.mode === 'blush') luffy.state.mode = 'idle';
-      if (luffy.mode === 'laugh') luffy.state.seq = null, luffy.state.mode = 'idle';
-      luffy.gust();
     },
     feed() {
-      if (!meta || !meat.visible || luffy.mode === 'gust') return;
+      if (!meta || !milk.visible || nailong.mode === 'dance') return;
       lastInteract = performance.now();
-      meat.visible = false;
-      meat.respawnAt = performance.now() + 7000;
-      const p = toScreen(MEAT.x, MEAT.y);
-      burst(p.x, p.y, 16, 'crumb');
+      milk.visible = false;
+      milk.respawnAt = performance.now() + 7000;
+      const p = toScreen(MILK.x, MILK.y);
+      burst(p.x, p.y, 16, 'milkDrop');
       burst(p.x, p.y, 8, 'spark');
-      emit('meat', toScreen(PLATE_CX + 180, 200));
-      if (luffy.mode === 'blush') luffy.state.mode = 'idle';
-      luffy.laugh();
+      emit('milk', toScreen(PLATE_CX + 180, 200));
+      nailong.giggle();
       pop.v = 0.9; pop.d = 2;
     },
-    /** sepia head-and-shoulders for the wanted poster */
+    /** front pose for the cuteness card */
     portrait(size = 280) {
       if (!meta || !sheets.base) return null;
       const cv = document.createElement('canvas');
       cv.width = cv.height = size;
       const c = cv.getContext('2d');
-      const fr = meta.frames[12];
+      const fr = meta.frames[meta.seq.front];
       const [sx, sy, sw, sh] = half ? fr.src_half : fr.src;
       const [dx, dy, dw, dh] = fr.dest;
-      const box = { x: 371, y: 30, s: 540 };          // plate square around his head
+      const box = { x: 390, y: 40, s: 500 };          // plate square around his head
       const k = size / box.s;
-      c.fillStyle = '#d9c39a';
+      c.fillStyle = '#fff4dc';
       c.fillRect(0, 0, size, size);
-      c.filter = 'sepia(0.55) saturate(0.85) contrast(1.05)';
+      c.filter = 'brightness(1.05) saturate(1.08) contrast(0.96) blur(0.5px)';
       c.drawImage(sheets.base, sx, sy, sw, sh, (dx - box.x) * k, (dy - box.y) * k, dw * k, dh * k);
       c.filter = 'none';
       return cv.toDataURL('image/png');
