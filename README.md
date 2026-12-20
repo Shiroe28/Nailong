@@ -1,5 +1,7 @@
 # Nailong
 
+![Nailong sitting in his boat on a moonlit sea](docs/hero.webp)
+
 A single-screen React (Vite) toy. Nailong, the round yellow baby dino, bobs in a little wooden
 boat on a moonlit sea. He sits in the boat, leans toward your cursor, goes shy if you hover on him, giggles when
 you click, drinks his milk, and breaks into his famous wiggle dance with a spin and an
@@ -29,6 +31,12 @@ npm run build    # static site in dist/ (relative paths, works on any GitHub Pag
 The **DINO card** shows his face close-up. Every reaction adds ♥ cuteness points with a
 rolling counter, saved in `localStorage` (↺ resets it).
 
+| Drinking his milk | Giggling |
+| --- | --- |
+| ![Nailong drinking from the milk bottle](docs/drink.webp) | ![Nailong giggling with closed happy eyes](docs/giggle.webp) |
+| **The dance** | **Day mode** |
+| ![Nailong dancing with music notes](docs/dance.webp) | ![Nailong in his boat on a sunny day](docs/day.webp) |
+
 ## How he's drawn
 
 He is one picture: `public/nailong.webp` (813×1180), Nailong sitting with his legs out and his
@@ -37,13 +45,19 @@ at high resolution with a transparent background by Codex (`gpt-6.3-astra`, imag
 using three frames of the real character as references. The card uses `public/nailong-face.webp`,
 a close-up cropped from the same picture. There are no sprite sheets.
 
+Two more expressions were generated the same way and aligned to the same frame:
+`nailong-happy.webp` (closed happy eyes and an open smile, used for giggles, shy, blinks and the
+finale) and `nailong-drink.webp` (holding the bottle and drinking). The engine cross-fades
+between the three in 0.12 s, so expressions change without any jump.
+
 Every reaction is motion, computed each frame by `src/scene/nailong.js` as a small pose
 (lean, shift, hop, squash/stretch, horizontal flip, grow, blush). The engine draws the picture
 once with that transform:
 
 * **One resample**: the picture goes straight from its own pixels to the screen with
   high-quality smoothing, so it stays as sharp as the source allows.
-* **Blush**: soft pink radial gradients painted over his cheeks.
+* **Blush**: soft pink radial gradients painted over his cheeks (the expression pictures
+  have their own).
 * **Spin**: the horizontal scale runs through `cos`, so he flips like a card and shows his
   mirrored side halfway through.
 * **Night**: a dimmed copy of the picture is made once at load and faded in with the theme.
