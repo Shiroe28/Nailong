@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# builds the site and publishes dist/ to the gh-pages branch, which GitHub Pages serves
+# builds the site and publishes dist/ to the gh-pages branch, which GitHub Pages serve
 on:
   push:
     branches: [main]
