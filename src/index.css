@@ -158,6 +158,45 @@ button { font: inherit; color: inherit; }
   opacity: 0.75;
 }
 
+/* ─── how-to-play guide */
+.guide {
+  position: absolute;
+  right: 24px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 200px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 12.5px;
+}
+.guide summary {
+  cursor: pointer;
+  font: 400 16px var(--display);
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  list-style: none;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after { content: ' +'; }
+.guide[open] summary::after { content: ' –'; }
+.guide ul { list-style: none; margin: 6px 0 2px; padding: 0; display: grid; gap: 4px; }
+.guide li { display: flex; justify-content: space-between; align-items: center; color: var(--ink); }
+.guide kbd {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--glass-line);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 600 11px var(--ui);
+  text-align: center;
+}
+.guide .guide__tip { display: block; color: var(--ink-soft); font-size: 11px; line-height: 1.35; padding-top: 2px; }
+.guide summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
 /* ─── cuteness card */
 .poster {
   position: absolute;
@@ -315,6 +354,9 @@ button { font: inherit; color: inherit; }
   .poster__stats { font-size: 9px; padding-top: 3px; }
   .poster__reset { top: 2px; right: 3px; }
   .poster__bump { font-size: 16px; bottom: 30px; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .guide { display: none; }
 }
 @media (max-width: 640px) {
   .brand { left: 12px; }
