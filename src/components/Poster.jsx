@@ -2,17 +2,22 @@ import { useEffect, useRef, useState } from 'react';
 
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-/** eases the shown number toward the real bounty, like a rolling counter */
+/** roll from the displayed score, even when rewards overlap */
 function useRolling(value) {
   const [shown, setShown] = useState(value);
   const from = useRef(value);
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
     const start = performance.now();
     const a = from.current;
     const dur = Math.min(1400, 500 + Math.log10(Math.abs(value - a) + 10) * 110);
     let raf;
     const step = now => {
-      const t = Math.min(1, (now - start) / dur);
+      const t = Math.min(1, Math.max(0, (now - start) / dur));   // rAF stamps can predate start
       const e = 1 - Math.pow(1 - t, 4);
       const v = a + (value - a) * e;
       from.current = v;
@@ -25,30 +30,29 @@ function useRolling(value) {
   return shown;
 }
 
-export default function Poster({ crew, bump, portrait, onReset }) {
-  const shown = useRolling(crew.bounty);
+export default function Poster({ stats, bump, portrait, onReset }) {
+  const shown = useRolling(stats.points);
   return (
-    <aside className="poster" aria-label={`Wanted poster. Bounty ${fmt(crew.bounty)} berries`}>
+    <aside className="poster" aria-label={`Nailong cuteness card. ${fmt(stats.points)} cuteness points`}>
       <div className="poster__paper">
-        <p className="poster__wanted">WANTED</p>
+        <p className="poster__title"><span lang="zh-Hans">最可爱</span> / CUTEST</p>
         <div className="poster__photo">
-          {portrait ? <img src={portrait} alt="" width="280" height="280" /> : <span className="poster__blank" />}
+          {portrait ? <img src={portrait} alt="" width="280" height="280" /> : null}
         </div>
-        <p className="poster__name">MONKEY · D · LUFFY</p>
-        <p className="poster__bounty">
-          <span className="poster__berry">฿</span>
+        <p className="poster__name">NAILONG · <span lang="zh-Hans">奶龙</span></p>
+        <p className="poster__points" title="Cuteness points">
+          <span className="poster__heart">♥</span>
           <span className="poster__num">{fmt(shown)}</span>
-          <span className="poster__dash">-</span>
         </p>
         <p className="poster__stats">
-          <span>{crew.laugh} laughs</span>
-          <span>{crew.gust} gusts</span>
-          <span>{crew.meat} meat</span>
+          <span>{stats.giggle} giggles</span>
+          <span>{stats.dance} dances</span>
+          <span>{stats.milk} milk</span>
         </p>
         {bump && (
           <span key={bump.id} className="poster__bump" aria-hidden="true">+{fmt(bump.amount)}</span>
         )}
-        <button type="button" className="poster__reset" onClick={onReset} aria-label="Reset the bounty" title="Reset bounty">↺</button>
+        <button type="button" className="poster__reset" onClick={onReset} aria-label="Reset cuteness points and stats" title="Reset cuteness points and stats">↺</button>
       </div>
     </aside>
   );
