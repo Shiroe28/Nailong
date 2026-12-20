@@ -33,9 +33,9 @@ function useRolling(value) {
 export default function Poster({ stats, bump, portrait, onReset }) {
   const shown = useRolling(stats.points);
   return (
-    <aside className="poster" aria-label={`Nailong cuteness card. ${fmt(stats.points)} cuteness points`}>
+    <aside className="poster" aria-label={`Nailong dino card. ${fmt(stats.points)} cuteness points`}>
       <div className="poster__paper">
-        <p className="poster__title">CUTEST</p>
+        <p className="poster__title">DINO</p>
         <div className="poster__photo">
           {portrait ? <img src={portrait} alt="" width="280" height="280" /> : null}
         </div>

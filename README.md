@@ -1,5 +1,7 @@
 # Nailong
 
+![Nailong sitting in his boat on a moonlit sea](docs/hero.webp)
+
 A single-screen React (Vite) toy. Nailong, the round yellow baby dino, bobs in a little wooden
 boat on a moonlit sea. He sits in the boat, leans toward your cursor, goes shy if you hover on him, giggles when
 you click, drinks his milk, and breaks into his famous wiggle dance with a spin and an
@@ -19,15 +21,21 @@ npm run build    # static site in dist/ (relative paths, works on any GitHub Pag
 | Hover on him ~1 s | He goes shy: his cheeks flush pink and he tips away (so shy…) |
 | Click him / `L` | Giggle (hehe~), with little hops. Clicking again keeps him giggling |
 | Click his belly / fast swipe / `D` / `G` / ♫ button | **The dance**: a hop, music notes rise, the wiggle, a card-flip spin, then the **I'm Nailong!!** finale with focus lines, screen shake and a burst of hearts |
-| Click the milk bottle / `F` | He drinks it (milk!! yummy~), with milk droplets. The bottle comes back after 7 s |
+| Click the milk bottle / `F` | The bottle floats up to his mouth and tips like a baby bottle. The milk drains as he gulps (a squish and pink cheeks on each one), then the empty bottle pops into milk drops and hearts (yummy~). It comes back after 7 s |
 | Click the sea | Splash ring and droplets |
 | Click the sky | Sparkles, plus a shooting star at night |
 | `T` / ☀☾ | Smooth night ↔ day transition |
 | `M` / 🔈 | Generated WebAudio: waves, bubbly giggles, a music-box melody for the dance, squeaky-toy boops, a ta-da chime, gulps. Off by default |
 | Leave it alone 40 s | He starts dancing by himself |
 
-The **CUTEST card** shows his face close-up. Every reaction adds ♥ cuteness points with a
+The **DINO card** shows his face close-up. Every reaction adds ♥ cuteness points with a
 rolling counter, saved in `localStorage` (↺ resets it).
+
+| Drinking his milk | Giggling |
+| --- | --- |
+| ![Nailong drinking from the milk bottle](docs/drink.webp) | ![Nailong giggling with closed happy eyes](docs/giggle.webp) |
+| **The dance** | **Day mode** |
+| ![Nailong dancing with music notes](docs/dance.webp) | ![Nailong in his boat on a sunny day](docs/day.webp) |
 
 ## How he's drawn
 
@@ -37,13 +45,19 @@ at high resolution with a transparent background by Codex (`gpt-6.3-astra`, imag
 using three frames of the real character as references. The card uses `public/nailong-face.webp`,
 a close-up cropped from the same picture. There are no sprite sheets.
 
+Two more expressions were generated the same way and aligned to the same frame:
+`nailong-happy.webp` (closed happy eyes and an open smile, used for giggles, shy, blinks and the
+finale) and `nailong-drink.webp` (holding the bottle and drinking). The engine cross-fades
+between the three in 0.12 s, so expressions change without any jump.
+
 Every reaction is motion, computed each frame by `src/scene/nailong.js` as a small pose
 (lean, shift, hop, squash/stretch, horizontal flip, grow, blush). The engine draws the picture
 once with that transform:
 
 * **One resample**: the picture goes straight from its own pixels to the screen with
   high-quality smoothing, so it stays as sharp as the source allows.
-* **Blush**: soft pink radial gradients painted over his cheeks.
+* **Blush**: soft pink radial gradients painted over his cheeks (the expression pictures
+  have their own).
 * **Spin**: the horizontal scale runs through `cos`, so he flips like a card and shows his
   mirrored side halfway through.
 * **Night**: a dimmed copy of the picture is made once at load and faded in with the theme.

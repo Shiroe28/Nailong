@@ -18,6 +18,10 @@ const BELLY = { x: 640, y: 565, rx: 105, ry: 60 };
 // -> 336 plate px, centred; his legs sit below the gunwale like he's sitting in the boat
 const PIC = { s: 0.56, x: 640 - 412 * 0.56, y: TOP };
 const CHEEKS = [[265, 385], [566, 383]];     // in the picture's pixels
+// where the bottle sits while he drinks: where it is in his hands in nailong-drink.webp
+// (centre ~ (575, 450) in the picture's pixels, teat pointing left into his mouth)
+const SIP = { x: PIC.x + 575 * PIC.s, y: PIC.y + 450 * PIC.s, rot: -1.51, k: 1.0 };
+const FLY = 0.5, DRINK = 2.1, GULPS = [0.3, 0.95, 1.6];
 const MILK = { x: 978, y: 586 };
 const LANTERN = { x: 214, y: 404 };
 
@@ -58,7 +62,10 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
 
   // assets
   let meta = null;                           // truthy once his picture is decoded
-  let pic = null, picNight = null, face = null;
+  // his pictures: base (always), happy and drink (optional), each with a night copy made once
+  const pics = {};
+  let face = null;
+  const shown = { pic: 'base', prev: 'base', fade: 1 };
   let nailong = null;
   let reveal = 0;                            // Nailong fades in once his sheet is decoded
 
@@ -80,7 +87,8 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   let boatEase = 0;
   const roll = { v: 0, d: 0 };
 
-  const milk = { visible: true, scale: { v: 1, d: 0 }, respawnAt: 0 };
+  // phase: rest (on the gunwale) | fly (to his mouth) | drink; level is how full it is
+  const milk = { visible: true, scale: { v: 1, d: 0 }, respawnAt: 0, phase: 'rest', t: 0, level: 1, gulp: 0 };
 
   // scenery + fx
   let stars = [];
@@ -190,7 +198,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     return nx * nx + ny * ny <= 1;
   }
   function overMilk(x, y) {
-    if (!milk.visible) return false;
+    if (!milk.visible || milk.phase !== 'rest') return false;
     const p = toPlate(x, y);
     return Math.hypot(p.x - MILK.x, p.y - MILK.y) < 80;
   }
@@ -626,16 +634,30 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.scale(pop.v * q.sx * q.grow, (2 - pop.v) * q.sy * q.grow);
     c.translate(-pivotX, -pivotY);
     c.imageSmoothingQuality = 'high';
-    const w = pic.width * PIC.s, h = pic.height * PIC.s;
-    // the picture is lit for daytime; a dimmed copy (made once) fades in at night
-    const night = 1 - dayMix;
-    c.globalAlpha = reveal;
-    c.drawImage(pic, PIC.x, PIC.y, w, h);
-    if (night > 0.01) {
-      c.globalAlpha = reveal * night;
-      c.drawImage(picNight, PIC.x, PIC.y, w, h);
+    // cross-fade between his pictures; they line up, so only the face/hands appear to change
+    const want = pics[q.pic] ? q.pic : 'base';
+    if (want !== shown.pic) {
+      shown.prev = shown.fade < 0.5 ? shown.prev : shown.pic;
+      shown.pic = want;
+      shown.fade = 0;
     }
-    if (q.blush > 0.01) {
+    shown.fade = Math.min(1, shown.fade + dt / 0.12);
+    const night = 1 - dayMix;
+    const drawPic = (key, a) => {
+      const p = pics[key];
+      const w = p.day.width * PIC.s, h = p.day.height * PIC.s;
+      c.globalAlpha = a;
+      c.drawImage(p.day, PIC.x, PIC.y, w, h);
+      // the pictures are lit for daytime; a dimmed copy (made once) fades in at night
+      if (night > 0.01) {
+        c.globalAlpha = a * night;
+        c.drawImage(p.night, PIC.x, PIC.y, w, h);
+      }
+    };
+    if (shown.fade < 1) drawPic(shown.prev, reveal);
+    drawPic(shown.pic, reveal * (shown.fade < 1 ? shown.fade : 1));
+    // the happy and drink pictures have their own blush; paint it only on the plain one
+    if (q.blush > 0.01 && shown.pic === 'base') {
       for (const [cx, cy] of CHEEKS) {
         const x = PIC.x + cx * PIC.s, y = PIC.y + cy * PIC.s, r = 40;
         const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -649,32 +671,122 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     c.restore();
   }
 
-  function drawMilk(c, ink) {
-    const k = reduced ? Number(milk.visible) : milk.scale.v;
-    if (k < 0.02) return;
-    c.save();
-    c.translate(MILK.x, MILK.y + Math.sin(time * 2.4) * 2 * M);
-    c.rotate(-0.22);
-    c.scale(k, k);
-    const glass = c.createLinearGradient(-36, 0, 36, 0);
-    glass.addColorStop(0, '#b8dff8');
-    glass.addColorStop(0.3, '#fff');
-    glass.addColorStop(0.7, '#fffaf1');
-    glass.addColorStop(1, '#bad5eb');
-    c.fillStyle = glass;
-    c.strokeStyle = ink; c.lineWidth = 5;
+  /** where the bottle is right now: on the gunwale, flying to his mouth, or tipped up at it */
+  function milkPlace() {
+    const rest = { x: MILK.x, y: MILK.y + Math.sin(time * 2.4) * 2 * M, rot: -0.22, k: 1 };
+    if (milk.phase === 'fly') {
+      const e = milk.t / FLY, f = e * e * (3 - 2 * e);
+      return {
+        x: rest.x + (SIP.x - rest.x) * f,
+        y: rest.y + (SIP.y - rest.y) * f - 90 * Math.sin(Math.PI * f),     // a little arc
+        rot: rest.rot + (SIP.rot - rest.rot) * f,
+        k: 1 + (SIP.k - 1) * f,
+      };
+    }
+    if (milk.phase === 'drink') {
+      const g = Math.exp(-milk.gulp * 9);                                 // nudges in on each gulp
+      return { x: SIP.x - 6 * g, y: SIP.y + 6 * g, rot: SIP.rot + Math.sin(milk.t * 7) * 0.05, k: SIP.k };
+    }
+    return rest;
+  }
+
+  function updateMilk(dt) {
+    if (milk.phase === 'rest') return;
+    milk.t += dt;
+    milk.gulp += dt;
+    if (milk.phase === 'fly' && milk.t >= FLY) {
+      milk.phase = 'drink';
+      milk.t = 0;
+      milk.next = 0;
+      nailong.drink(true);
+    }
+    if (milk.phase === 'drink') {
+      milk.level = Math.max(0, 1 - milk.t / DRINK);
+      if (milk.next < GULPS.length && milk.t >= GULPS[milk.next]) {
+        milk.next++;
+        milk.gulp = 0;
+        nailong.gulp();
+        emit('gulp');
+      }
+      if (milk.t >= DRINK) finishMilk();
+    }
+  }
+
+  function finishMilk() {
+    const at = milkPlace();
+    const p = toScreen(at.x, at.y);
+    burst(p.x, p.y, 14, 'milkDrop');
+    burst(p.x, p.y, 10, 'spark');
+    burst(p.x, p.y, 6, 'heart');
+    milk.phase = 'rest';
+    milk.visible = false;
+    milk.scale.v = 0;
+    milk.respawnAt = performance.now() + 7000;
+    nailong.drink(false);
+    emit('milk', toScreen(PLATE_CX + 170, 160));
+    nailong.giggle();
+    pop.v = 0.9; pop.d = 2;
+  }
+
+  function bottlePath(c) {
     c.beginPath();
     c.moveTo(-20, -45); c.lineTo(20, -45);
     c.bezierCurveTo(20, -18, 36, -29, 36, 0);
     c.lineTo(36, 40); c.quadraticCurveTo(36, 55, 20, 55);
     c.lineTo(-20, 55); c.quadraticCurveTo(-36, 55, -36, 40);
     c.lineTo(-36, 0); c.bezierCurveTo(-36, -29, -20, -18, -20, -45);
-    c.closePath(); c.fill(); c.stroke();
+    c.closePath();
+  }
+
+  function drawMilk(c, ink) {
+    let k = milk.phase === 'rest' ? (reduced ? Number(milk.visible) : milk.scale.v) : 1;
+    // once he holds it (the drink picture has the bottle in his hands), the flying one fades out
+    if (milk.phase === 'drink' && pics.drink) k = Math.max(0, 1 - milk.t / 0.12);
+    if (k < 0.02) return;
+    const at = milkPlace();
+    c.save();
+    c.translate(at.x, at.y);
+    c.rotate(at.rot);
+    c.scale(k * at.k, k * at.k);
+    // glass
+    const glass = c.createLinearGradient(-36, 0, 36, 0);
+    glass.addColorStop(0, 'rgba(184,223,248,0.95)');
+    glass.addColorStop(0.35, 'rgba(232,245,255,0.9)');
+    glass.addColorStop(1, 'rgba(186,213,235,0.95)');
+    bottlePath(c);
+    c.fillStyle = glass;
+    c.fill();
+    // the milk: sits at the bottom on the gunwale, at the teat end once he tips it up
+    if (milk.level > 0.01) {
+      c.save();
+      bottlePath(c);
+      c.clip();
+      const span = 100 * milk.level;
+      const drinking = milk.phase === 'drink' || milk.phase === 'fly';
+      const y0 = drinking ? -60 : 55 - span, y1 = drinking ? -45 + span : 60;
+      const mg = c.createLinearGradient(-36, 0, 36, 0);
+      mg.addColorStop(0, '#f1ece4');
+      mg.addColorStop(0.35, '#ffffff');
+      mg.addColorStop(1, '#ece6dc');
+      c.fillStyle = mg;
+      c.fillRect(-40, y0, 80, y1 - y0);
+      c.restore();
+    }
+    // a glint and the outline
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-24, -2); c.lineTo(-24, 36); c.stroke();
+    bottlePath(c);
+    c.strokeStyle = ink; c.lineWidth = 5;
+    c.stroke();
+    // teat + cap
+    c.fillStyle = '#ffc7a8';
+    c.beginPath(); c.moveTo(-11, -60); c.quadraticCurveTo(-12, -82, 0, -84); c.quadraticCurveTo(12, -82, 11, -60); c.closePath();
+    c.fill(); c.stroke();
     c.fillStyle = '#79caff';
-    c.beginPath(); c.roundRect(-27, -60, 54, 19, 6); c.fill(); c.stroke();
+    c.beginPath(); c.roundRect(-27, -62, 54, 19, 6); c.fill(); c.stroke();
     c.strokeStyle = '#d4f3ff'; c.lineWidth = 3;
     for (let x = -17; x <= 17; x += 8) {
-      c.beginPath(); c.moveTo(x, -54); c.lineTo(x, -48); c.stroke();
+      c.beginPath(); c.moveTo(x, -56); c.lineTo(x, -50); c.stroke();
     }
     c.translate(0, 16);
     drawHeart(c, 18, '#ff7896');
@@ -911,8 +1023,11 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       milk.visible = true;
       milk.scale.v = 0; milk.scale.d = 0;
       milk.respawnAt = 0;
+      milk.phase = 'rest';
+      milk.level = 1;
     }
     spring(milk.scale, milk.visible ? 1 : 0, dt, 160, milk.visible ? 11 : 22);
+    updateMilk(dt);
 
     // a spontaneous dance if nobody has played for a while
     if (meta && (nailong.mode === 'idle' || nailong.mode === 'shy') && now - lastInteract > 40000) {
@@ -1017,19 +1132,32 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   document.addEventListener('visibilitychange', onVisibility);
   raf = requestAnimationFrame(frame);
 
-  (async () => {
-    [pic, face] = await Promise.all([loadImage(base + 'nailong.webp'), loadImage(base + 'nailong-face.webp')]);
-    if (!alive) return;
-    picNight = document.createElement('canvas');
-    picNight.width = pic.width;
-    picNight.height = pic.height;
-    const nc = picNight.getContext('2d');
+  function nightCopy(img) {
+    const cv = document.createElement('canvas');
+    cv.width = img.width;
+    cv.height = img.height;
+    const nc = cv.getContext('2d');
     nc.filter = 'brightness(0.8) saturate(0.9)';
-    nc.drawImage(pic, 0, 0);
+    nc.drawImage(img, 0, 0);
+    return cv;
+  }
+  function addPic(key, img) {
+    pics[key] = { day: img, night: nightCopy(img) };
+  }
+
+  (async () => {
+    const [img, faceImg] = await Promise.all([loadImage(base + 'nailong.webp'), loadImage(base + 'nailong-face.webp')]);
+    if (!alive) return;
+    face = faceImg;
+    addPic('base', img);
     nailong = createNailong(onPose);
     meta = true;
     lastInteract = performance.now();
     emit('ready');
+    // the extra expressions arrive a moment later; until then he just uses the base picture
+    for (const key of ['happy', 'drink']) {
+      loadImage(base + 'nailong-' + key + '.webp').then(i => { if (alive) addPic(key, i); }).catch(() => {});
+    }
   })().catch(err => console.error('[nailong] failed to load his picture', err));
 
   const api = {
@@ -1045,21 +1173,25 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       }
     },
     dance() {
-      if (!meta) return;
+      if (!meta || milk.phase !== 'rest') return;      // not while he has the bottle
       lastInteract = performance.now();
       nailong.dance();
     },
     feed() {
-      if (!meta || !milk.visible || nailong.mode === 'dance') return;
+      if (!meta || !milk.visible || milk.phase !== 'rest' || nailong.mode === 'dance') return;
       lastInteract = performance.now();
-      milk.visible = false;
-      milk.respawnAt = performance.now() + 7000;
+      if (nailong.mode !== 'idle') nailong.shy(false);
+      if (reduced) {                       // no flight: he just has it
+        finishMilk();
+        return;
+      }
+      // the bottle floats up to his mouth, he drinks it (updateMilk), then it pops
+      milk.phase = 'fly';
+      milk.t = 0;
+      milk.gulp = 9;
+      milk.level = 1;
       const p = toScreen(MILK.x, MILK.y);
-      burst(p.x, p.y, 16, 'milkDrop');
       burst(p.x, p.y, 8, 'spark');
-      emit('milk', toScreen(PLATE_CX + 180, 200));
-      nailong.giggle();
-      pop.v = 0.9; pop.d = 2;
     },
     /** his face close-up for the cuteness card */
     portrait(size = 280) {

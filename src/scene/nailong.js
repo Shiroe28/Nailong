@@ -6,7 +6,8 @@
   engine draws the picture with it. Cheap per frame, and the picture is only resampled once.
 
   pose: { lean (rad, + = toward screen-right), shift (plate px), lift (plate px, up),
-          sx, sy (scale; sx < 0 draws him mirrored), grow, blush (0..1) }
+          sx, sy (scale; sx < 0 draws him mirrored), grow, blush (0..1),
+          pic: which picture to show: 'base' | 'happy' (eyes ^^) | 'drink' (bottle in hand) }
 */
 
 const TAU = Math.PI * 2;
@@ -19,14 +20,16 @@ const CUES = [[0, 'music'], [0.45, 'wiggle'], [D.wiggle, 'spin'], [D.wiggle2, 't
 
 export function createNailong(emit) {
   const st = {
-    mode: 'idle',           // idle | shy | giggle | dance
+    mode: 'idle',           // idle | shy | giggle | dance | drink
     t: 0,                   // time in the current mode
     time: 0,
     giggleLeft: 0,
     cue: 0,
     blush: 0,               // eased toward the mode's target
+    gulpAt: -9,
+    blinkAt: 3,
   };
-  const pose = { lean: 0, shift: 0, lift: 0, sx: 1, sy: 1, grow: 1, blush: 0 };
+  const pose = { lean: 0, shift: 0, lift: 0, sx: 1, sy: 1, grow: 1, blush: 0, pic: 'base' };
 
   function enter(mode) {
     st.mode = mode;
@@ -39,7 +42,7 @@ export function createNailong(emit) {
     pose,
 
     giggle() {
-      if (st.mode === 'dance') return false;
+      if (st.mode === 'dance' || st.mode === 'drink') return false;
       if (st.mode === 'giggle') {
         st.giggleLeft = Math.min(st.giggleLeft + 0.9, 2.7);   // clicking again keeps him going
         return true;
@@ -50,10 +53,18 @@ export function createNailong(emit) {
     },
 
     dance() {
-      if (st.mode === 'dance') return false;
+      if (st.mode === 'dance' || st.mode === 'drink') return false;
       enter('dance');
       return true;
     },
+
+    /** the bottle is at his mouth: he holds still, sips, and goes pink */
+    drink(on) {
+      if (on) enter('drink');
+      else if (st.mode === 'drink') enter('idle');
+    },
+    /** one swallow: a little squish */
+    gulp() { st.gulpAt = st.time; },
 
     /** hovering on him long enough: he goes shy */
     shy(on) {
@@ -70,21 +81,35 @@ export function createNailong(emit) {
       st.time += dt;
       st.t += dt;
       const t = st.t;
-      let lean = u * 0.09, shift = u * 18, lift = 0, sx = 1, sy = 1, grow = 1, blush = 0;
+      let lean = u * 0.09, shift = u * 18, lift = 0, sx = 1, sy = 1, grow = 1, blush = 0, pic = 'base';
+      // a happy squint every few seconds while idle (his only way to blink)
+      if (st.mode === 'idle' && st.time >= st.blinkAt) {
+        if (st.time >= st.blinkAt + 0.32) st.blinkAt = st.time + 4 + Math.random() * 4;
+        else pic = 'happy';
+      }
       // breathing, always underneath
       const br = Math.sin(st.time * 1.7) * 0.012;
       sx -= br; sy += br;
 
-      if (st.mode === 'shy') {
+      if (st.mode === 'drink') {
+        const g = Math.exp(-(st.time - st.gulpAt) * 7);
+        lean = 0.03; shift = 0;
+        lift = 6 + 10 * g;
+        sx += 0.035 * g; sy -= 0.05 * g;
+        blush = 0.7;
+        pic = 'drink';
+      } else if (st.mode === 'shy') {
         lean = -0.07 + Math.sin(t * 2.2) * 0.02;
         shift = -10;
         blush = 1;
+        pic = 'happy';
       } else if (st.mode === 'giggle') {
         const up = Math.abs(Math.sin(t * Math.PI * 4.4));
         lift = 24 * up;
         sx += 0.05 - 0.09 * up; sy -= 0.05 - 0.09 * up;
         lean += Math.sin(t * Math.PI * 2.2) * 0.05;
         blush = 0.35;
+        pic = 'happy';
         if (t >= st.giggleLeft) enter('idle');
       } else if (st.mode === 'dance') {
         while (st.cue < CUES.length && t >= CUES[st.cue][0]) emit(CUES[st.cue++][1]);
@@ -113,6 +138,7 @@ export function createNailong(emit) {
           lift = 26 * k;
           sx = 1 - 0.03 * k; sy = 1 + 0.05 * k;
           blush = 0.8;
+          pic = 'happy';
         } else if (t < D.end) {
           const k = ease((t - D.tada) / (D.end - D.tada));
           grow = 1.08 - 0.08 * k;
@@ -132,6 +158,7 @@ export function createNailong(emit) {
       pose.sy += (sy - pose.sy) * a;
       pose.grow += (grow - pose.grow) * a;
       pose.blush += (blush - pose.blush) * (1 - Math.exp(-dt * 5));
+      pose.pic = pic;
     },
   };
   return api;
