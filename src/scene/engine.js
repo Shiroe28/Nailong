@@ -1070,10 +1070,12 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       const cv = document.createElement('canvas');
       cv.width = cv.height = size;
       const c = cv.getContext('2d');
-      const fr = meta.frames[meta.seq.front];
+      // the atlas may ship a dedicated portrait frame (a face close-up) with its own crop
+      const pick = meta.portrait || { frame: meta.seq.front, box: [390, 40, 500] };
+      const fr = meta.frames[pick.frame];
       const [sx, sy, sw, sh] = half ? fr.src_half : fr.src;
       const [dx, dy, dw, dh] = fr.dest;
-      const box = { x: 390, y: 40, s: 500 };          // plate square around his head
+      const box = { x: pick.box[0], y: pick.box[1], s: pick.box[2] };   // plate square around his head
       const k = size / box.s;
       c.fillStyle = '#fff4dc';
       c.fillRect(0, 0, size, size);
