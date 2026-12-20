@@ -25,11 +25,12 @@ npm run build    # static site in dist/ (relative paths, works on any GitHub Pag
 | Click the sea | Splash ring and droplets |
 | Click the sky | Sparkles, plus a shooting star at night |
 | `T` / ☀☾ | Smooth night ↔ day transition |
-| `M` / 🔈 | Generated WebAudio: waves, bubbly giggles, a music-box melody for the dance, squeaky-toy boops, a ta-da chime, gulps. Off by default |
+| `M` / 🔈 | Generated WebAudio: waves, bubbly giggles, a music-box melody for the dance, squeaky-toy boops, a ta-da chime, gulps. On by default; it starts with your first click or key press (browsers block sound before that) |
 | Leave it alone 40 s | He starts dancing by himself |
 
 The **DINO card** shows his face close-up. Every reaction adds ♥ cuteness points with a
-rolling counter, saved in `localStorage` (↺ resets it).
+rolling counter, saved in `localStorage` (↺ resets it). A small **How to play** card in the
+bottom-right corner lists the keys (click its title to fold it away).
 
 | Drinking his milk | Giggling |
 | --- | --- |

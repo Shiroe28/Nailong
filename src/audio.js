@@ -1,4 +1,4 @@
-/* Tiny WebAudio synth - every sound is generated, nothing to download. Off until the visitor turns it on. */
+/* Tiny WebAudio synth - every sound is generated, nothing to download. On by default; it starts with the first click or key press. */
 export function createAudio() {
   let ctx = null;
   let master = null;
