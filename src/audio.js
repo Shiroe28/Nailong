@@ -78,46 +78,49 @@ export function createAudio() {
   }
 
   const sounds = {
-    laugh() {             // shi-shi-shi
+    giggle() {
       const t = now();
-      for (let i = 0; i < 3; i++) {
-        hiss(t + i * 0.12, 0.07, 'bandpass', 4200, 1.4, 0.32);
-        tone('triangle', 520 + i * 70, 600 + i * 70, t + i * 0.12, 0.06, 0.07);
-      }
+      [750, 940, 830, 1080].forEach((f, i) => {
+        tone('sine', f, f * 1.7, t + i * 0.1, 0.14, 0.16);
+        tone('triangle', f * 1.4, f, t + i * 0.1 + 0.045, 0.09, 0.05);
+      });
     },
-    blush() {
+    shy() {
       const t = now();
       tone('sine', 660, 990, t, 0.25, 0.08);
       tone('sine', 990, 1320, t + 0.12, 0.25, 0.05);
     },
-    wind() {
-      hiss(now(), 1.6, 'bandpass', 280, 0.9, 0.55, 1900);
-    },
-    stretch() {           // a rubbery boing
+    music() {
       const t = now();
-      const o = tone('sine', 150, 560, t, 0.55, 0.22);
-      const v = ctx.createOscillator();
-      const vg = ctx.createGain();
-      v.frequency.value = 16;
-      vg.gain.value = 30;
-      v.connect(vg).connect(o.frequency);
-      v.start(t);
-      v.stop(t + 0.6);
+      // C major pentatonic, with a short glassy overtone on each strike.
+      [523, 659, 784, 880, 784, 659, 587, 659, 784, 1047].forEach((f, i) => {
+        const at = t + i * 0.175;
+        tone('sine', f, f, at, 0.48, 0.17);
+        tone('sine', f * 3, f * 3, at, 0.15, 0.035);
+      });
     },
-    catch() {
-      const t = now();
-      tone('triangle', 880, 880, t, 0.12, 0.08);
-      tone('triangle', 1320, 1320, t + 0.07, 0.18, 0.07);
+    wiggle() {
+      tone('triangle', 540, 1350, now(), 0.16, 0.13);
+      tone('sine', 950, 490, now() + 0.09, 0.16, 0.14);
     },
-    don() {
-      const t = now();
-      tone('sine', 110, 42, t, 0.5, 0.8);
-      tone('triangle', 220, 90, t, 0.18, 0.3);
-      hiss(t, 0.3, 'lowpass', 1100, 0.7, 0.5);
+    spin() {
+      tone('sine', 460, 1620, now(), 0.24, 0.18);
+      tone('triangle', 1200, 620, now() + 0.13, 0.2, 0.1);
     },
-    meat() {              // chomp chomp
+    tada() {
       const t = now();
-      for (let i = 0; i < 3; i++) hiss(t + i * 0.13, 0.06, 'lowpass', 1600, 1, 0.45);
+      tone('sine', 125, 45, t, 0.38, 0.35);
+      [523, 659, 784, 1047].forEach((f, i) => {
+        tone('triangle', f, f, t + i * 0.055, 0.8, 0.13);
+      });
+    },
+    milk() {
+      const t = now();
+      for (const at of [t, t + 0.24]) {
+        tone('sine', 210, 570, at, 0.14, 0.28);
+        tone('sine', 430, 130, at + 0.065, 0.22, 0.22);
+        hiss(at, 0.13, 'lowpass', 750, 2, 0.12);
+      }
     },
     splash() {
       hiss(now(), 0.35, 'bandpass', 1400, 0.8, 0.3, 500);
@@ -136,8 +139,10 @@ export function createAudio() {
       if (v) {
         init();
         ctx.resume();
+        master.gain.value = 0.55;
         if (!ambient) startAmbient();
       } else if (ambient) {
+        master.gain.value = 0;
         ambient.s.stop();
         ambient.lfo.stop();
         ambient = null;
