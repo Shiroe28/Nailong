@@ -6,14 +6,14 @@ import Poster from './components/Poster';
 const START_STATS = { points: 30_000_000, giggle: 0, dance: 0, milk: 0 };
 
 const POPS = {
-  giggle: ['嘿嘿~', 'hehe~'],
-  shy: ['害羞…', '>///<'],
+  giggle: ['hehe~', 'tee-hee!'],
+  shy: ['so shy…', '>///<'],
   music: ['♪♫'],
-  wiggle: ['扭扭~'],
-  spin: ['转圈圈!'],
-  tada: ['我是奶龙!!'],
-  milk: ['奶!!', '好喝~'],
-  splash: ['噗通'],
+  wiggle: ['wiggle wiggle~'],
+  spin: ['spin!'],
+  tada: ["I'm Nailong!!"],
+  milk: ['milk!!', 'yummy~'],
+  splash: ['splish!'],
 };
 
 const REWARD = {
@@ -156,7 +156,7 @@ export default function App() {
       <div className="ui">
         <header className="brand">
           <h1 className="brand__title">
-            <span lang="zh-Hans">奶龙</span> · Nailong
+            Nailong
           </h1>
         </header>
 
@@ -201,9 +201,9 @@ export default function App() {
           onReset={() => setStats(START_STATS)}
         />
 
-        <p className="vertical" lang="zh-Hans" aria-hidden="true">我是奶龙</p>
+        <p className="vertical" aria-hidden="true">I&rsquo;m Nailong</p>
 
-        <div className="pops" lang="zh-Hans" aria-live="polite">
+        <div className="pops" aria-live="polite">
           {pops.map(p => (
             <span
               key={p.id}
