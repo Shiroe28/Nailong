@@ -1,7 +1,10 @@
 """
 Pack the Blender renders into the sprite atlases the site loads.
 
-    python tools/nailong/pack_frames.py _render public/frames
+    python tools/nailong/pack_frames.py _render public/frames [full_scale]
+
+full_scale (default 1.0) sizes the full sheet relative to the plate; the photo cut-outs are
+upscaled already, so they pack at 0.75 without losing anything.
 
 Reads    <render_dir>/<id>.png + frames.json  (written by render_nailong.py)
 Writes   <out_dir>/nailong-base.webp  (+ .half.webp)   idle, turns, blink, shy, giggle
@@ -47,6 +50,8 @@ def pack(tiles, max_w):
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
+    if len(sys.argv) > 3:
+        SCALES[''] = float(sys.argv[3])
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(src, 'frames.json')) as fh:
         info = json.load(fh)
@@ -61,6 +66,8 @@ def main():
         images[fid] = (im.crop(bbox), bbox)
 
     meta = {'plate': info['plate'], 'sheets': {}, 'frames': {}, 'seq': info['seq'], 'events': info['events']}
+    if 'portrait' in info:
+        meta['portrait'] = info['portrait']
     for sheet in ('base', 'dance'):
         ids = [f for f, s in info['frames'].items() if s == sheet]
         for suffix, sc in SCALES.items():
