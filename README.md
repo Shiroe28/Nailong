@@ -1,7 +1,7 @@
 # Nailong
 
 A single-screen React (Vite) toy. Nailong, the round yellow baby dino, bobs in a little wooden
-boat on a moonlit sea. He leans toward your cursor, goes shy if you hover on him, giggles when
+boat on a moonlit sea. He sits in the boat, leans toward your cursor, goes shy if you hover on him, giggles when
 you click, drinks his milk, and breaks into his famous wiggle dance with a spin and an
 **"I'm Nailong!!"** finale. The scene is a moonlit night by default, with a sunny day mode.
 
@@ -31,9 +31,11 @@ rolling counter, saved in `localStorage` (↺ resets it).
 
 ## How he's drawn
 
-He is one picture: `public/nailong.png`, the real Nailong in his arms-out pose, cut out with
-[rembg](https://github.com/danielgatis/rembg) (`isnet-general-use`). The card uses
-`public/nailong-face.png`, a close-up. There are no sprite sheets.
+He is one picture: `public/nailong.webp` (813×1180), Nailong sitting with his legs out and his
+hands on his belly, so he sits in the boat with his toes peeking over the rail. It was generated
+at high resolution with a transparent background by Codex (`gpt-6.3-astra`, image generation),
+using three frames of the real character as references. The card uses `public/nailong-face.webp`,
+a close-up cropped from the same picture. There are no sprite sheets.
 
 Every reaction is motion, computed each frame by `src/scene/nailong.js` as a small pose
 (lean, shift, hop, squash/stretch, horizontal flip, grow, blush). The engine draws the picture
@@ -47,9 +49,9 @@ once with that transform:
 * **Night**: a dimmed copy of the picture is made once at load and faded in with the theme.
   Nothing is filtered per frame.
 
-The source picture is small (317×383), so the main lever for an even crisper Nailong is a
-higher-resolution cut-out. Drop it in as `public/nailong.png` and update `PIC` and `CHEEKS` at
-the top of `src/scene/engine.js` (head width/centre and cheek positions, in the picture's pixels).
+The picture is drawn at about half its own size, so it stays crisp even on high-DPI screens. To
+swap in another picture, replace `public/nailong.webp` and update `PIC` and `CHEEKS` at the top of
+`src/scene/engine.js` (scale, head centre and cheek positions, in the picture's pixels).
 
 Nailong and these images belong to their creators; this is a non-commercial fan toy. Earlier
 versions with a procedural Blender model and multi-frame sprite atlases are in the git history.
