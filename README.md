@@ -19,14 +19,14 @@ npm run build    # static site in dist/ (relative paths, works on any GitHub Pag
 | Hover on him ~1 s | He goes shy: his cheeks flush pink and he tips away (so shy…) |
 | Click him / `L` | Giggle (hehe~), with little hops. Clicking again keeps him giggling |
 | Click his belly / fast swipe / `D` / `G` / ♫ button | **The dance**: a hop, music notes rise, the wiggle, a card-flip spin, then the **I'm Nailong!!** finale with focus lines, screen shake and a burst of hearts |
-| Click the milk bottle / `F` | He drinks it (milk!! yummy~), with milk droplets. The bottle comes back after 7 s |
+| Click the milk bottle / `F` | The bottle floats up to his mouth and tips like a baby bottle. The milk drains as he gulps (a squish and pink cheeks on each one), then the empty bottle pops into milk drops and hearts (yummy~). It comes back after 7 s |
 | Click the sea | Splash ring and droplets |
 | Click the sky | Sparkles, plus a shooting star at night |
 | `T` / ☀☾ | Smooth night ↔ day transition |
 | `M` / 🔈 | Generated WebAudio: waves, bubbly giggles, a music-box melody for the dance, squeaky-toy boops, a ta-da chime, gulps. Off by default |
 | Leave it alone 40 s | He starts dancing by himself |
 
-The **CUTEST card** shows his face close-up. Every reaction adds ♥ cuteness points with a
+The **DINO card** shows his face close-up. Every reaction adds ♥ cuteness points with a
 rolling counter, saved in `localStorage` (↺ resets it).
 
 ## How he's drawn
