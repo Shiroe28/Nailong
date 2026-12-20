@@ -122,6 +122,12 @@ export function createAudio() {
         hiss(at, 0.13, 'lowpass', 750, 2, 0.12);
       }
     },
+    gulp() {
+      const t = now();
+      tone('sine', 230, 520, t, 0.12, 0.22);
+      tone('sine', 400, 140, t + 0.06, 0.18, 0.18);
+      hiss(t, 0.1, 'lowpass', 700, 2, 0.08);
+    },
     splash() {
       hiss(now(), 0.35, 'bandpass', 1400, 0.8, 0.3, 500);
     },
