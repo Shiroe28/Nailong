@@ -44,7 +44,7 @@ export default function App() {
   if (!audioRef.current) audioRef.current = createAudio();
 
   const [theme, setTheme] = useState(() => read('nailong-theme', 'night'));
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(() => read('nailong-sound', true));
   const [ready, setReady] = useState(false);
   const [portrait, setPortrait] = useState(null);
   const [stats, setStats] = useState(() => read('nailong-stats', START_STATS));
@@ -59,6 +59,26 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => { write('nailong-stats', stats); }, [stats]);
+  useEffect(() => { write('nailong-sound', sound); }, [sound]);
+
+  // Browsers only allow audio after a click or key press, so sound that is on starts with the
+  // first one. Capture phase, so it's running before that same click makes him giggle.
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
+  useEffect(() => {
+    const unlock = e => {
+      if (e.type === 'keydown' && e.key.toLowerCase() === 'm') return; // M toggles it itself
+      if (soundRef.current && !audioRef.current.enabled) audioRef.current.setEnabled(true);
+      off();
+    };
+    const off = () => {
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+    return off;
+  }, []);
 
   const addPop = useCallback((type, at) => {
     const def = POPS[type];
@@ -202,6 +222,18 @@ export default function App() {
         />
 
         <p className="vertical" aria-hidden="true">I&rsquo;m Nailong</p>
+
+        <details className="guide" open>
+          <summary>How to play</summary>
+          <ul>
+            <li><span>Click Nailong</span><kbd>L</kbd></li>
+            <li><span>Dance</span><kbd>D</kbd></li>
+            <li><span>Milk bottle</span><kbd>F</kbd></li>
+            <li><span>Day / night</span><kbd>T</kbd></li>
+            <li><span>Sound on / off</span><kbd>M</kbd></li>
+            <li className="guide__tip">Hover on him to make him shy. Move the cursor to sail the boat.</li>
+          </ul>
+        </details>
 
         <div className="pops" aria-live="polite">
           {pops.map(p => (
