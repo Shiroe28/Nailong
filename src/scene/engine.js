@@ -12,8 +12,11 @@ import { mix, css } from './palette';
 const PLATE_CX = 640;
 const WATERLINE = 760;      // plate y that sits on the water
 const TOP = 70;             // top of his head
-const HIT = { x: 640, y: 380, rx: 250, ry: 310 };
-const BELLY = { x: 640, y: 520, rx: 130, ry: 100 };
+const HIT = { x: 640, y: 350, rx: 290, ry: 290 };
+const BELLY = { x: 630, y: 548, rx: 110, ry: 70 };
+// his picture (public/nailong.png, 317x383) in plate space: head 160 px wide -> 290 plate px
+const PIC = { s: 1.8, x: 640 - 146 * 1.8, y: TOP };
+const CHEEKS = [[88, 126], [188, 116]];      // in the picture's pixels
 const MILK = { x: 978, y: 586 };
 const LANTERN = { x: 214, y: 404 };
 
@@ -53,10 +56,8 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   let last = performance.now();
 
   // assets
-  let meta = null;
-  const sheets = { base: null, dance: null };
-  let half = false;
-  let danceLoading = null;
+  let meta = null;                           // truthy once his picture is decoded
+  let pic = null, picNight = null, face = null;
   let nailong = null;
   let reveal = 0;                            // Nailong fades in once his sheet is decoded
 
@@ -614,27 +615,35 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   }
 
   function drawNailong(c, dt) {
-    if (!meta || !sheets.base) return;
+    if (!meta) return;
     reveal = Math.min(1, reveal + dt * 2.2);
+    const q = nailong.pose;
     const pivotX = PLATE_CX, pivotY = 700;
     c.save();
-    c.globalAlpha = reveal;
-    c.translate(pivotX + lean.v * 10, pivotY);
-    c.rotate(lean.v * 0.03);
-    c.scale(pop.v, 2 - pop.v);
+    c.translate(pivotX + lean.v * 10 + q.shift, pivotY - q.lift);
+    c.rotate(lean.v * 0.03 + q.lean);
+    c.scale(pop.v * q.sx * q.grow, (2 - pop.v) * q.sy * q.grow);
     c.translate(-pivotX, -pivotY);
-    // the renders are lit like a sunny studio; settle him into the moonlight at night
+    c.imageSmoothingQuality = 'high';
+    const w = pic.width * PIC.s, h = pic.height * PIC.s;
+    // the picture is lit for daytime; a dimmed copy (made once) fades in at night
     const night = 1 - dayMix;
-    if (night > 0.02) c.filter = `brightness(${(1 - 0.2 * night).toFixed(3)}) saturate(${(1 - 0.1 * night).toFixed(3)})`;
-    for (const [f, a] of nailong.layers()) {
-      if (a <= 0.004) continue;
-      const fr = meta.frames[f];
-      const img = sheets[fr.sheet];
-      if (!img) continue;
-      const [sx, sy, sw, sh] = half ? fr.src_half : fr.src;
-      const [dx, dy, dw, dh] = fr.dest;
-      c.globalAlpha = a * reveal;
-      c.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    c.globalAlpha = reveal;
+    c.drawImage(pic, PIC.x, PIC.y, w, h);
+    if (night > 0.01) {
+      c.globalAlpha = reveal * night;
+      c.drawImage(picNight, PIC.x, PIC.y, w, h);
+    }
+    if (q.blush > 0.01) {
+      for (const [cx, cy] of CHEEKS) {
+        const x = PIC.x + cx * PIC.s, y = PIC.y + cy * PIC.s, r = 46;
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(255,105,115,${0.55 * q.blush * reveal})`);
+        g.addColorStop(1, 'rgba(255,105,115,0)');
+        c.globalAlpha = 1;
+        c.fillStyle = g;
+        c.beginPath(); c.ellipse(x, y, r, r * 0.68, 0, 0, 6.283); c.fill();
+      }
     }
     c.restore();
   }
@@ -1008,20 +1017,19 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   raf = requestAnimationFrame(frame);
 
   (async () => {
-    const m = await (await fetch(base + 'frames/nailong.json')).json();
+    [pic, face] = await Promise.all([loadImage(base + 'nailong.png'), loadImage(base + 'nailong-face.png')]);
     if (!alive) return;
-    half = L.s * dpr < 0.75;
-    sheets.base = await loadImage(sheetUrl(m.sheets.base));
-    if (!alive) return;
-    nailong = createNailong(onPose, m.seq, m.events);
-    meta = m;
+    picNight = document.createElement('canvas');
+    picNight.width = pic.width;
+    picNight.height = pic.height;
+    const nc = picNight.getContext('2d');
+    nc.filter = 'brightness(0.8) saturate(0.9)';
+    nc.drawImage(pic, 0, 0);
+    nailong = createNailong(onPose);
+    meta = true;
     lastInteract = performance.now();
     emit('ready');
-  })().catch(err => console.error('[nailong] failed to load frames', err));
-
-  function sheetUrl(sheet) {
-    return base + 'frames/' + (half ? sheet.file_half : sheet.file);
-  }
+  })().catch(err => console.error('[nailong] failed to load his picture', err));
 
   const api = {
     setTheme(t) { dayTarget = t === 'day' ? 1 : 0; },
@@ -1038,19 +1046,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     dance() {
       if (!meta) return;
       lastInteract = performance.now();
-      if (sheets.dance) {
-        nailong.dance();
-      } else if (!danceLoading) {
-        // Coalesce taps while the first dance is loading. A failed load can be retried.
-        danceLoading = loadImage(sheetUrl(meta.sheets.dance)).then(img => {
-          if (!alive) return;
-          sheets.dance = img;
-          nailong.dance();
-        }).catch(err => {
-          danceLoading = null;
-          console.error('[nailong] failed to load dance', err);
-        });
-      }
+      nailong.dance();
     },
     feed() {
       if (!meta || !milk.visible || nailong.mode === 'dance') return;
@@ -1064,24 +1060,17 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
       nailong.giggle();
       pop.v = 0.9; pop.d = 2;
     },
-    /** front pose for the cuteness card */
+    /** his face close-up for the cuteness card */
     portrait(size = 280) {
-      if (!meta || !sheets.base) return null;
+      if (!face) return null;
       const cv = document.createElement('canvas');
       cv.width = cv.height = size;
       const c = cv.getContext('2d');
-      // the atlas may ship a dedicated portrait frame (a face close-up) with its own crop
-      const pick = meta.portrait || { frame: meta.seq.front, box: [390, 40, 500] };
-      const fr = meta.frames[pick.frame];
-      const [sx, sy, sw, sh] = half ? fr.src_half : fr.src;
-      const [dx, dy, dw, dh] = fr.dest;
-      const box = { x: pick.box[0], y: pick.box[1], s: pick.box[2] };   // plate square around his head
-      const k = size / box.s;
       c.fillStyle = '#fff4dc';
       c.fillRect(0, 0, size, size);
-      c.filter = 'brightness(1.05) saturate(1.08) contrast(0.96) blur(0.5px)';
-      c.drawImage(sheets.base, sx, sy, sw, sh, (dx - box.x) * k, (dy - box.y) * k, dw * k, dh * k);
-      c.filter = 'none';
+      c.imageSmoothingQuality = 'high';
+      const k = (size * 0.9) / Math.max(face.width, face.height);
+      c.drawImage(face, (size - face.width * k) / 2, (size - face.height * k) / 2 + size * 0.04, face.width * k, face.height * k);
       return cv.toDataURL('image/png');
     },
     destroy() {

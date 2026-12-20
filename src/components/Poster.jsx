@@ -35,11 +35,11 @@ export default function Poster({ stats, bump, portrait, onReset }) {
   return (
     <aside className="poster" aria-label={`Nailong cuteness card. ${fmt(stats.points)} cuteness points`}>
       <div className="poster__paper">
-        <p className="poster__title"><span lang="zh-Hans">最可爱</span> / CUTEST</p>
+        <p className="poster__title">CUTEST</p>
         <div className="poster__photo">
           {portrait ? <img src={portrait} alt="" width="280" height="280" /> : null}
         </div>
-        <p className="poster__name">NAILONG · <span lang="zh-Hans">奶龙</span></p>
+        <p className="poster__name">NAILONG</p>
         <p className="poster__points" title="Cuteness points">
           <span className="poster__heart">♥</span>
           <span className="poster__num">{fmt(shown)}</span>
