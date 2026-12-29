@@ -7,11 +7,30 @@
     <title>Nailong</title>
     <meta name="description" content="Play with Nailong on a moonlit sea. Tap his belly for a wiggle dance, make him giggle, or give him a bottle of milk." />
     <meta name="theme-color" content="#070b24" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://shiroe28.github.io/Nailong/" />
+    <meta property="og:title" content="Play with Nailong" />
+    <meta property="og:description" content="Tap his belly for a wiggle dance, make him giggle, or give him a bottle of milk." />
+    <!-- apps that show previews need the full address -->
+    <meta property="og:image" content="https://shiroe28.github.io/Nailong/social.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Nailong sitting in his little boat on a moonlit sea" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // before the first paint, so day mode does not start with a flash of night
+      try {
+        if (JSON.parse(localStorage.getItem('nailong-theme')) === 'day') {
+          document.documentElement.dataset.theme = 'day';
+          document.querySelector('meta[name="theme-color"]').content = '#2f7fd6';
+        }
+      } catch { /* private mode, or broken data */ }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-Lwa-1tVl.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Ddx6pe_6.css">
+    <script type="module" crossorigin src="./assets/index-DniFEnp7.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BIC9u37_.css">
   </head>
   <body>
     <div id="root"></div>
