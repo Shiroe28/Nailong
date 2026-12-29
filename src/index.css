@@ -211,6 +211,8 @@ button { font: inherit; color: inherit; }
 .guide[open] summary::after { content: ' –'; }
 .guide ul { list-style: none; margin: 6px 0 2px; padding: 0; display: grid; gap: 4px; }
 .guide li { display: flex; justify-content: space-between; align-items: center; color: var(--ink); }
+.guide .guide__touch { display: none; }
+.guide li b { margin-left: 14px; color: var(--accent); font-weight: 600; }
 .guide kbd {
   min-width: 22px;
   padding: 1px 6px;
@@ -383,7 +385,13 @@ button { font: inherit; color: inherit; }
   .poster__bump { font-size: 16px; bottom: 30px; }
 }
 @media (max-width: 640px), (pointer: coarse) {
-  .guide { display: none; }
+  .guide .guide__keys { display: none; }
+  .guide .guide__touch { display: grid; }
+  .guide summary { padding: 6px 0; }
+}
+/* The card is at the bottom here, so the guide goes under the buttons. */
+@media (max-width: 640px), (max-height: 550px) {
+  .guide { top: calc(max(22px, env(safe-area-inset-top)) + 54px); right: 10px; bottom: auto; width: auto; max-width: 200px; }
 }
 @media (max-width: 640px) {
   .brand { left: 12px; }
@@ -393,6 +401,7 @@ button { font: inherit; color: inherit; }
 @media (max-height: 550px) {
   .poster { transform: scale(0.78); transform-origin: bottom left; bottom: 8px; left: 8px; }
   .controls, .brand { top: max(8px, env(safe-area-inset-top)); }
+  .guide { top: calc(max(8px, env(safe-area-inset-top)) + 50px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .world.is-shaking, .pop, .pop--tada { animation: none; }
