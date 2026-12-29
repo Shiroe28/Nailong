@@ -224,6 +224,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   }
 
   function splash(x, y) {
+    if (reduced) return;
     parts.push({ kind: 'ring', x, y, vx: 0, vy: 0, life: 0, max: 1.2, r: 6, rot: 0, spin: 0, g: 0 });
     parts.push({ kind: 'ring', x, y, vx: 0, vy: 0, life: -0.18, max: 1.2, r: 3, rot: 0, spin: 0, g: 0 });
     for (let i = 0; i < 16; i++) {
@@ -396,6 +397,7 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
   }
 
   function addShootingStar(x, y) {
+    if (reduced) return;
     const a = rand(0.35, 0.65);
     const sp = rand(700, 1000);
     shooting.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(0.6, 0.95) });
