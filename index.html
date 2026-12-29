@@ -7,6 +7,15 @@
     <title>Nailong</title>
     <meta name="description" content="Play with Nailong on a moonlit sea. Tap his belly for a wiggle dance, make him giggle, or give him a bottle of milk." />
     <meta name="theme-color" content="#070b24" />
+    <script>
+      // before the first paint, so day mode does not start with a flash of night
+      try {
+        if (JSON.parse(localStorage.getItem('nailong-theme')) === 'day') {
+          document.documentElement.dataset.theme = 'day';
+          document.querySelector('meta[name="theme-color"]').content = '#2f7fd6';
+        }
+      } catch { /* private mode, or broken data */ }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet" />
