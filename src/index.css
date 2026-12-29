@@ -92,6 +92,8 @@ button { font: inherit; color: inherit; }
   -webkit-text-stroke: 2px var(--word-line);
 }
 
+:root[data-theme='day'], :root[data-theme='day'] body, :root[data-theme='day'] #root { background: #2f7fd6; }
+
 /* ─── UI overlay */
 .ui { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .ui > * { pointer-events: auto; }
