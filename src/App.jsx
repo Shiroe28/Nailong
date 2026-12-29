@@ -60,6 +60,8 @@ export default function App() {
   const [stats, setStats] = useState(readStats);
   const [bump, setBump] = useState(null);
   const [pops, setPops] = useState([]);
+  // Small screens have little room, so there it starts folded.
+  const [guideOpen] = useState(() => !window.matchMedia('(max-width: 640px), (max-height: 550px)').matches);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -237,9 +239,15 @@ export default function App() {
 
         <p className="vertical" aria-hidden="true">I&rsquo;m Nailong</p>
 
-        <details className="guide" open>
+        <details className="guide" open={guideOpen}>
           <summary>How to play</summary>
-          <ul>
+          <ul className="guide__touch">
+            <li><span>Tap Nailong</span><b>Giggle</b></li>
+            <li><span>Tap his belly</span><b>Dance</b></li>
+            <li><span>Tap the bottle</span><b>Milk</b></li>
+            <li className="guide__tip">Touch the sea to sail the boat there.</li>
+          </ul>
+          <ul className="guide__keys">
             <li><span>Click Nailong</span><kbd>L</kbd></li>
             <li><span>Dance</span><kbd>D</kbd></li>
             <li><span>Milk bottle</span><kbd>F</kbd></li>
