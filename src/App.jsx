@@ -234,7 +234,9 @@ export default function App() {
           stats={stats}
           bump={bump}
           portrait={portrait}
-          onReset={() => setStats(START_STATS)}
+          onReset={() => {
+            if (window.confirm('Reset your cuteness points and stats? This cannot be undone.')) setStats(START_STATS);
+          }}
         />
 
         <p className="vertical" aria-hidden="true">I&rsquo;m Nailong</p>

@@ -41,7 +41,7 @@ npm run build    # static site in dist/ (relative paths, works on any GitHub Pag
 | Leave it alone 40 s | He starts dancing by himself |
 
 The **DINO card** shows his face close-up. Every reaction adds ♥ cuteness points with a
-rolling counter, saved in `localStorage` (↺ resets it). A small **How to play** card in the
+rolling counter, saved in `localStorage` (↺ resets it, after asking). A small **How to play** card in the
 bottom-right corner lists the keys (click its title to fold it away). On touch screens it lists what
 to tap instead, and on phones it starts folded under the buttons.
 
