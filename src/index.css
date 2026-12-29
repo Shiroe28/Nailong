@@ -158,6 +158,33 @@ button { font: inherit; color: inherit; }
   opacity: 0.75;
 }
 
+/* ─── his picture did not load */
+.failed {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: min(320px, calc(100% - 32px));
+  padding: 18px 20px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  border-radius: 18px;
+  border: 1px solid var(--glass-line);
+  background: rgba(10, 16, 44, 0.82);
+  color: #fff4dc;
+}
+.failed p { margin: 0 0 14px; line-height: 1.4; }
+.failed button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--accent);
+  color: #482517;
+  font: 600 15px var(--ui);
+  cursor: pointer;
+}
+.failed button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+
 /* ─── how-to-play guide */
 .guide {
   position: absolute;

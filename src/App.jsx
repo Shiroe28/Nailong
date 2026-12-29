@@ -55,6 +55,7 @@ export default function App() {
   const [theme, setTheme] = useState(readTheme);
   const [sound, setSound] = useState(() => read('nailong-sound', true));
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [portrait, setPortrait] = useState(null);
   const [stats, setStats] = useState(readStats);
   const [bump, setBump] = useState(null);
@@ -125,6 +126,10 @@ export default function App() {
         if (type === 'ready') {
           setReady(true);
           setPortrait(engine.portrait());
+          return;
+        }
+        if (type === 'failed') {
+          setFailed(true);
           return;
         }
         audioRef.current.play(type);
@@ -243,6 +248,13 @@ export default function App() {
             <li className="guide__tip">Hover on him to make him shy. Move the cursor to sail the boat.</li>
           </ul>
         </details>
+
+        {failed && (
+          <div className="failed" role="alert">
+            <p>Nailong could not get to his boat. Check your connection and try again.</p>
+            <button type="button" onClick={() => window.location.reload()}>Try again</button>
+          </div>
+        )}
 
         <div className="pops" aria-live="polite">
           {pops.map(p => (

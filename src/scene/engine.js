@@ -1158,7 +1158,10 @@ export function createEngine({ sky, sea, root, onEvent, reduced = false, theme =
     for (const key of ['happy', 'drink']) {
       loadImage(base + 'nailong-' + key + '.webp').then(i => { if (alive) addPic(key, i); }).catch(() => {});
     }
-  })().catch(err => console.error('[nailong] failed to load his picture', err));
+  })().catch(err => {
+    console.error('[nailong] failed to load his picture', err);
+    if (alive) emit('failed');
+  });
 
   const api = {
     setTheme(t) { dayTarget = t === 'day' ? 1 : 0; },
