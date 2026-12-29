@@ -12,6 +12,11 @@ export function createAudio() {
     master = ctx.createGain();
     master.gain.value = 0.55;
     master.connect(ctx.destination);
+    // The waves would go on in a tab nobody looks at.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) ctx.suspend();
+      else if (on) ctx.resume();
+    });
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
