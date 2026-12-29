@@ -35,6 +35,15 @@ function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode */ }
 }
 
+/** Saved numbers, with the starting value for each one that is missing or broken. */
+function readStats() {
+  const saved = read('nailong-stats', null);
+  return Object.fromEntries(
+    Object.entries(START_STATS).map(([key, start]) => [key, Number.isFinite(saved?.[key]) ? saved[key] : start]),
+  );
+}
+const readTheme = () => (read('nailong-theme', 'night') === 'day' ? 'day' : 'night');
+
 export default function App() {
   const stageRef = useRef(null);
   const skyRef = useRef(null);
@@ -43,11 +52,11 @@ export default function App() {
   const audioRef = useRef(null);
   if (!audioRef.current) audioRef.current = createAudio();
 
-  const [theme, setTheme] = useState(() => read('nailong-theme', 'night'));
+  const [theme, setTheme] = useState(readTheme);
   const [sound, setSound] = useState(() => read('nailong-sound', true));
   const [ready, setReady] = useState(false);
   const [portrait, setPortrait] = useState(null);
-  const [stats, setStats] = useState(() => read('nailong-stats', START_STATS));
+  const [stats, setStats] = useState(readStats);
   const [bump, setBump] = useState(null);
   const [pops, setPops] = useState([]);
 
@@ -111,7 +120,7 @@ export default function App() {
       sea: seaRef.current,
       root: stageRef.current,
       reduced,
-      theme: read('nailong-theme', 'night'),
+      theme: readTheme(),
       onEvent(type, at) {
         if (type === 'ready') {
           setReady(true);
