@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 const fmt = n => Math.round(n).toLocaleString('en-US');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** roll from the displayed score, even when rewards overlap */
 function useRolling(value) {
@@ -45,8 +46,8 @@ export default function Poster({ stats, bump, portrait, onReset }) {
           <span className="poster__num">{fmt(shown)}</span>
         </p>
         <p className="poster__stats">
-          <span>{stats.giggle} giggles</span>
-          <span>{stats.dance} dances</span>
+          <span>{count(stats.giggle, 'giggle')}</span>
+          <span>{count(stats.dance, 'dance')}</span>
           <span>{stats.milk} milk</span>
         </p>
         {bump && (
